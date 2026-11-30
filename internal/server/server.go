@@ -142,7 +142,7 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/feedback", s.feedback)
 	}
 
-	return securityHeaders(mux)
+	return limit(securityHeaders(mux))
 }
 
 func securityHeaders(next http.Handler) http.Handler {
