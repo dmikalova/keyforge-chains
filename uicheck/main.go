@@ -257,6 +257,7 @@ func (c *checker) win(day string) {
 	c.noSideScroll("start")
 	c.shot("start")
 	c.peek()
+	c.longPress()
 
 	a := c.answer(day)
 
@@ -454,4 +455,60 @@ func (c *checker) peek() {
 
 	hidden := c.eval(`String(document.getElementById('peek')?.hidden)`)
 	c.expect("the peek hides", hidden == "true", hidden)
+}
+
+// longPress holds a card on a phone. The zoom must open, the card must not
+// be selected, and the phone's own image menu must be off: no drag, no text
+// selection, and a context menu event that the page cancels.
+func (c *checker) longPress() {
+	if !c.w.mobile {
+		return
+	}
+
+	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(true).WithMaxTouchPoints(5)))
+
+	xy := c.eval(
+		`(() => { const r = document.querySelector('.grid .tile').getBoundingClientRect(); ` +
+			`return (r.x + r.width / 2) + ',' + (r.y + r.height / 2) })()`,
+	)
+
+	var x, y float64
+	if _, err := fmt.Sscanf(xy, "%g,%g", &x, &y); err != nil {
+		c.fail("long press position", xy)
+
+		return
+	}
+
+	pt := []*input.TouchPoint{{X: x, Y: y}}
+	c.must(chromedp.Run(c.ctx, input.DispatchTouchEvent(input.TouchStart, pt)))
+	c.wait(800 * time.Millisecond)
+	c.must(chromedp.Run(c.ctx, input.DispatchTouchEvent(input.TouchEnd, []*input.TouchPoint{})))
+	c.wait(400 * time.Millisecond)
+
+	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	c.expect("long press opens the zoom", open == "true", open)
+
+	sel := c.count(".tile.selected")
+	c.expect("long press does not select the card", sel == 0, strconv.Itoa(sel))
+
+	// Each card image must turn off the native image menu.
+	got := c.eval(`(() => {
+		const out = [];
+		for (const sel of ['.tile img', 'dialog.zoom[open] .zoom-image img']) {
+			const img = document.querySelector(sel);
+			if (!img) { out.push(sel + ' missing'); continue; }
+			const s = getComputedStyle(img);
+			if (img.draggable) out.push(sel + ' draggable');
+			if (s.userSelect !== 'none' && s.webkitUserSelect !== 'none') out.push(sel + ' selectable');
+			const e = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+			img.dispatchEvent(e);
+			if (!e.defaultPrevented) out.push(sel + ' context menu');
+		}
+		return out.join('; ') || 'ok';
+	})()`)
+	c.expect("no native image menu on a long press", got == "ok", got)
+	c.shot("long-press")
+
+	c.jsClick("dialog.zoom[open] [data-close]")
+	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(false)))
 }

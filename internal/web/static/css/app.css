@@ -907,3 +907,22 @@ body:not(:has(#game[data-over])) .gallery-link {
 .zoom-card > .zoom-close {
   z-index: 1;
 }
+
+/* A long press on a card opens the zoom. The phone must not also open its
+   own menu to save the image, on the board or in the zoom. */
+.tile img,
+.row-card img,
+.zoom-image img,
+.peek img {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.row-card,
+.zoom-image {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}

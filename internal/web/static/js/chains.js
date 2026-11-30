@@ -155,7 +155,7 @@
   document.addEventListener("pointerup", cancelPress);
   document.addEventListener("pointercancel", cancelPress);
   document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest(".tile")) {
+    if (e.target.closest(".tile, .row-card, .zoom-image")) {
       e.preventDefault();
     }
   });
