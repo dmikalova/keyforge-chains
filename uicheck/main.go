@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/input"
 	"github.com/chromedp/cdproto/runtime"
 	"github.com/chromedp/chromedp"
 	"github.com/jackc/pgx/v5"
@@ -255,6 +256,7 @@ func (c *checker) win(day string) {
 	)
 	c.noSideScroll("start")
 	c.shot("start")
+	c.peek()
 
 	a := c.answer(day)
 
@@ -419,4 +421,37 @@ func (c *checker) live(day string) {
 	c.expect("all groups shown", c.count("#game .row") == 4, strconv.Itoa(c.count("#game .row")))
 	c.shot("live-end")
 	c.calendar(day, false)
+}
+
+// peek hovers a card on a desk and checks that the peek of its zoom shows.
+func (c *checker) peek() {
+	if c.w.mobile {
+		return
+	}
+
+	xy := c.eval(
+		`(() => { const r = document.querySelector('.grid .tile').getBoundingClientRect(); ` +
+			`return (r.x + r.width / 2) + ',' + (r.y + r.height / 2) })()`,
+	)
+
+	var x, y float64
+	if _, err := fmt.Sscanf(xy, "%g,%g", &x, &y); err != nil {
+		c.fail("peek position", xy)
+
+		return
+	}
+
+	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, x, y)))
+	c.wait(1200 * time.Millisecond)
+
+	shown := c.eval(`(() => { const p = document.getElementById('peek'); ` +
+		`return p && !p.hidden ? p.querySelector('h2')?.innerText ?? 'empty' : 'hidden' })()`)
+	c.expect("hover shows a peek", shown != "hidden" && shown != "empty", shown)
+	// No screenshot: a screenshot fires the events that hide the peek.
+
+	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, 1, 1)))
+	c.wait(300 * time.Millisecond)
+
+	hidden := c.eval(`String(document.getElementById('peek')?.hidden)`)
+	c.expect("the peek hides", hidden == "true", hidden)
 }
