@@ -26,7 +26,7 @@ Connections. A player sees 16 KeyForge cards and sorts them into 4 groups of
   `keyforge-bingo`.
 - The card data comes from the keyforge-data dataset in the public bucket.
   The loader reads `data/latest.json` and reads it again when it changes, as
-  in `gallery.keyforge.cards`.
+  in `keyforge-gallery`.
 - The color roles come from the mklv-ui themes of `keyforge.cards`.
 
 ## Puzzles
