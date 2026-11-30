@@ -37,6 +37,9 @@ const (
 	// herringTries is how many members the generator looks at to find a red
 	// herring.
 	herringTries = 60
+	// familyAttempts is how many attempts a family mix gets to find its
+	// first candidate.
+	familyAttempts = 4000
 )
 
 // ErrNoPuzzle means the generator found no good candidate in its limits.
@@ -86,7 +89,7 @@ func NewGenerator(cat *category.Catalog) *Generator {
 // families of its tier. Anomaly has few cards, so it would repeat the same
 // cards often.
 func weight(f category.Family) int {
-	if f == category.Anomaly {
+	if f == category.Anomaly || f == category.Robot {
 		return 1
 	}
 
@@ -152,14 +155,24 @@ func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
 		ev    evaluator
 	)
 
+	fams := g.pickFamilies(rng)
+	since := 0
+
 	for rep.Attempts < maxAttempts && rep.Candidates < wantCandidates {
 		if rep.Attempts%256 == 0 && rep.Attempts > 0 && now().After(deadline) {
 			break
 		}
 
 		rep.Attempts++
+		since++
 
-		c, ok := g.try(rng, rep.References)
+		// A family mix with no candidate for a while is hard to make
+		// unique: pick another one.
+		if !found && since > familyAttempts {
+			fams, since = g.pickFamilies(rng), 0
+		}
+
+		c, ok := g.try(rng, fams, rep.References)
 		if !ok {
 			continue
 		}
@@ -186,13 +199,26 @@ func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
 	return g.content(rng, best), rep, nil
 }
 
-// try picks 4 answer categories and 4 cards for each. It returns false when
-// a category has too few cards left.
-func (g *Generator) try(rng *rand.Rand, refs bool) (candidate, bool) {
-	var c candidate
+// pickFamilies picks one family of each tier, by weight, and returns its
+// answer categories. A Generate call keeps its families while it finds
+// candidates, so the best score does not favor the families that make red
+// herrings most easily.
+func (g *Generator) pickFamilies(rng *rand.Rand) [Groups][]int {
+	var out [Groups][]int
 
 	for t, fams := range g.families {
-		cats := fams[rng.IntN(len(fams))]
+		out[t] = fams[rng.IntN(len(fams))]
+	}
+
+	return out
+}
+
+// try picks 4 answer categories and 4 cards for each. It returns false when
+// a category has too few cards left.
+func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidate, bool) {
+	var c candidate
+
+	for t, cats := range fams {
 		c.cats[t] = cats[rng.IntN(len(cats))]
 	}
 
