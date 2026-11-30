@@ -187,8 +187,17 @@ func TestPageHidesTheAnswer(t *testing.T) {
 	_, body := get(t, ts, "/d/2018-11-15")
 	p := fs.puzzles["2018-11-15"]
 
+	if strings.Contains(body, `class="row-label"`) {
+		t.Error("the page shows a solved row")
+	}
+
+	// The card zooms list the facts of each card, and a fact can read like a
+	// label (the frame "Anomaly"). The labels must not be in the rest of the
+	// page.
+	game, _, _ := strings.Cut(body, `<div id="zooms">`)
+
 	for _, g := range p.Groups {
-		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(body, ">"+g.Label+"<") {
+		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(game, ">"+g.Label+"<") {
 			t.Errorf("the page shows group %q", g.Label)
 		}
 	}
