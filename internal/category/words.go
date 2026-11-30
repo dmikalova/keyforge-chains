@@ -88,14 +88,16 @@ var weaponWords = set(
 )
 
 // robotTitles are the robot names that spell a word with digits.
-var robotTitles = titles(
+var robotList = []string{
 	"3LL-I0T", "4CR “Foreseer”", "5C077", "ANT1-10NY", "B0-T", "Boosted B4-RRY",
 	"CALV-1N", "CH-337A", "D1-V3 Pod", "DAL-33-T3R", "Golden K1-TT13", "J43G3R V",
 	"PYR*0", "Sil-A-T8", "T3R-35A",
-)
+}
+
+var robotTitles = titles(robotList...)
 
 // idiomTitles are titles that are an idiom or a common phrase.
-var idiomTitles = titles(
+var idiomList = []string{
 	"All Hands on Deck", "Bait and Switch", "Beware the Ides", "Blast from the Past",
 	"Bump in the Night", "Call to Action", "Catch and Release", "Corner the Market",
 	"Coup de Grâce", "Dazed and Confused", "Don’t Believe Your Eyes", "Down To Size",
@@ -110,10 +112,12 @@ var idiomTitles = titles(
 	"The Harder They Come", "The Long Con", "The Witching Hour", "They Tell No Tales",
 	"Thin the Herd", "Three Sheets to the Wind", "Trickle-Down Theory", "Trust No One",
 	"Unleash the Beast", "Walk the Plank", "War of the Worlds", "Watch Your Step",
-)
+}
+
+var idiomTitles = titles(idiomList...)
 
 // punTitles are titles that are a pun.
-var punTitles = titles(
+var punList = []string{
 	"All Tide Up", "Allusions of Grandeur", "Ballcano", "Be Our Geist", "Beehemoth",
 	"Bomb-arang", "Bull-wark", "Creed of Nurture", "Cross Porpoises", "Di-No You Didn’t!",
 	"Diplo-Macy", "Ghoul-keeping", "Gilt ’Em Good", "Hammer-gram", "Hoaxpitality",
@@ -124,7 +128,9 @@ var punTitles = titles(
 	"Saury About That", "Shield-U-Later", "Sic Semper Tyrannosaurus", "Spoo-key Charge",
 	"Survival of the Richest", "Technorachnophobia", "Terrordactyl", "Tide Down",
 	"Timoti the Dammed", "Vineapple Tree", "Æmbitrage", "Æmberlution",
-)
+}
+
+var punTitles = titles(punList...)
 
 func set(words ...string) map[string]bool {
 	m := make(map[string]bool, len(words))
@@ -218,4 +224,10 @@ func alliterative(words []string) bool {
 	}
 
 	return count >= 2
+}
+
+// HandLists returns the hand-written title lists: the robot names, the idioms
+// and the puns.
+func HandLists() [][]string {
+	return [][]string{robotList, idiomList, punList}
 }

@@ -1,0 +1,197 @@
+package puzzle_test
+
+import (
+	"math/bits"
+	"math/rand/v2"
+	"testing"
+	"time"
+
+	"github.com/dmikalova/keyforge-chains/internal/category"
+	"github.com/dmikalova/keyforge-chains/internal/fixture"
+	"github.com/dmikalova/keyforge-chains/internal/puzzle"
+	"github.com/dmikalova/keyforge-chains/internal/solver"
+)
+
+// TestGenerateRules generates puzzles from many seeds and checks every rule
+// again from the catalog: one split, one group per tier, the cap of 6, and
+// distinct titles.
+func TestGenerateRules(t *testing.T) {
+	cat := category.Build(fixture.Dataset(1))
+	gen := puzzle.NewGenerator(cat)
+
+	idx := map[string]int{}
+	for i, e := range cat.Entries {
+		idx[e.Card.ID] = i
+	}
+
+	seeds := 60
+	if testing.Short() {
+		seeds = 10
+	}
+
+	for seed := range seeds {
+		c, rep, err := gen.Generate(rand.New(rand.NewPCG(uint64(seed), 1)))
+		if err != nil {
+			t.Fatalf("seed %d: %v (%+v)", seed, err, rep)
+		}
+
+		if err := c.Check(); err != nil {
+			t.Fatalf("seed %d: %v", seed, err)
+		}
+
+		masks := map[int]uint16{}
+		titles := map[string]bool{}
+
+		for p, cd := range &c.Cards {
+			if titles[cd.Title] {
+				t.Fatalf("seed %d: title %q twice", seed, cd.Title)
+			}
+
+			titles[cd.Title] = true
+
+			for _, k := range cat.ByEntry[idx[cd.ID]] {
+				masks[k] |= 1 << p
+			}
+		}
+
+		var list []uint16
+		for _, m := range masks {
+			list = append(list, m)
+		}
+
+		b := solver.New(list)
+		if n := b.Count(solver.Full, 3); n != 1 {
+			t.Fatalf("seed %d: %d splits", seed, n)
+		}
+
+		families := map[category.Family]bool{}
+
+		for gi, gr := range c.Groups {
+			if gr.Tier != category.Tier(gi) {
+				t.Errorf("seed %d: group %d has tier %v", seed, gi, gr.Tier)
+			}
+
+			if families[gr.Family] {
+				t.Errorf("seed %d: family %s twice", seed, gr.Family)
+			}
+
+			families[gr.Family] = true
+
+			k, ok := cat.Index(gr.Key)
+			if !ok {
+				t.Fatalf("seed %d: no category %s", seed, gr.Key)
+			}
+
+			var q uint16
+			for _, p := range gr.Cards {
+				q |= 1 << p
+			}
+
+			if masks[k]&q != q {
+				t.Errorf("seed %d: category %s does not cover its group", seed, gr.Key)
+			}
+
+			if n := bits.OnesCount16(masks[k]); n > puzzle.MaxMatch {
+				t.Errorf("seed %d: category %s matches %d cards", seed, gr.Key, n)
+			}
+
+			if gr.Label == "" {
+				t.Errorf("seed %d: group %d has no label", seed, gi)
+			}
+		}
+	}
+}
+
+func TestGenerateNeedsEveryTier(t *testing.T) {
+	ds := fixture.Dataset(1)
+	ds.Cards = ds.Cards[:3]
+
+	_, _, err := puzzle.NewGenerator(category.Build(ds)).Generate(rand.New(rand.NewPCG(1, 1)))
+	if err == nil {
+		t.Fatal("a tiny dataset made a puzzle")
+	}
+}
+
+func TestGenerateStopsAtTheTimeLimit(t *testing.T) {
+	gen := puzzle.NewGenerator(category.Build(fixture.Dataset(1)))
+	start := time.Now()
+	gen.Now = func() time.Time {
+		// Each call is an hour later, so the limit passes at once.
+		start = start.Add(time.Hour)
+
+		return start
+	}
+
+	_, rep, err := gen.Generate(rand.New(rand.NewPCG(3, 3)))
+	if err == nil && rep.Candidates == 0 {
+		t.Fatalf("no error and no candidate: %+v", rep)
+	}
+
+	if rep.Attempts > 300 {
+		t.Errorf("the generator ran %d attempts after the limit", rep.Attempts)
+	}
+}
+
+func TestLabel(t *testing.T) {
+	tests := []struct {
+		cat    category.Category
+		titles []string
+		want   string
+	}{
+		{category.Category{Family: category.House, Value: "Dis"}, nil, "House: Dis"},
+		{category.Category{Family: category.Power, Value: "3"}, nil, "Power 3"},
+		{category.Category{Family: category.Aember, Value: "1"}, nil, "Æmber bonus 1"},
+		{category.Category{Family: category.Artist, Value: "Fay Wu"}, nil, "Artist: Fay Wu"},
+		{category.Category{Family: category.Color}, nil, "Title has a color"},
+		{category.Category{Family: category.Pun}, nil, "Pun title"},
+		{
+			category.Category{Family: category.TitleWord, Value: "Blaster"},
+			[]string{"Frane’s Blaster", "Z-Ray Blaster", "Hallowed Blaster", "Gamma Blaster"},
+			"___ Blaster",
+		},
+		{
+			category.Category{Family: category.TitleWord, Value: "Dark"},
+			[]string{"Dark Faerie", "Dark Minion", "Dark Wave", "Dark Discovery"},
+			"Dark ___",
+		},
+		{
+			category.Category{Family: category.TitleWord, Value: "Imp"},
+			[]string{"Dust Imp", "Imp-losion", "Bronze Key Imp", "Æmber Imp"},
+			`Title has "Imp"`,
+		},
+		{category.Category{Family: "mechanic", Key: "mechanic:x"}, nil, "mechanic:x"},
+	}
+
+	for _, tt := range tests {
+		if got := puzzle.Label(tt.cat, tt.titles); got != tt.want {
+			t.Errorf("Label(%s %q) = %q, want %q", tt.cat.Family, tt.cat.Value, got, tt.want)
+		}
+	}
+}
+
+func TestDays(t *testing.T) {
+	if n := puzzle.Number(puzzle.Epoch); n != 1 {
+		t.Errorf("Number(epoch) = %d", n)
+	}
+
+	late := time.Date(2018, 11, 16, 23, 59, 0, 0, time.FixedZone("x", -8*3600))
+	if got := puzzle.Today(late); got.Format(puzzle.DateLayout) != "2018-11-17" {
+		t.Errorf("Today = %v, want the UTC day", got)
+	}
+
+	if _, ok := puzzle.ParseDay("2018-11-31"); ok {
+		t.Error("ParseDay took a bad day")
+	}
+
+	for range 50 {
+		if id := puzzle.NewID(); !puzzle.ValidRandomID(id) {
+			t.Fatalf("NewID gave %q", id)
+		}
+	}
+
+	for _, id := range []string{"", "2018-11-15", "abcdefgi", "abcdefg"} {
+		if puzzle.ValidRandomID(id) {
+			t.Errorf("ValidRandomID(%q) = true", id)
+		}
+	}
+}

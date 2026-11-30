@@ -1,0 +1,353 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/dmikalova/keyforge-chains/internal/catalog"
+	"github.com/dmikalova/keyforge-chains/internal/fixture"
+	"github.com/dmikalova/keyforge-chains/internal/puzzle"
+	"github.com/dmikalova/keyforge-chains/internal/store"
+)
+
+// fakeStore keeps puzzles and totals in memory.
+type fakeStore struct {
+	mu      sync.Mutex
+	puzzles map[string]puzzle.Puzzle
+	stats   map[string]store.Stats
+	records int
+}
+
+func newFakeStore() *fakeStore {
+	return &fakeStore{puzzles: map[string]puzzle.Puzzle{}, stats: map[string]store.Stats{}}
+}
+
+func (f *fakeStore) Puzzle(_ context.Context, id string) (puzzle.Puzzle, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	p, ok := f.puzzles[id]
+	if !ok {
+		return p, store.ErrNotFound
+	}
+
+	return p, nil
+}
+
+func (f *fakeStore) ClaimDay(
+	ctx context.Context,
+	d time.Time,
+	ds string,
+	c puzzle.Content,
+) (puzzle.Puzzle, error) {
+	id := d.Format(puzzle.DateLayout)
+
+	f.mu.Lock()
+	if _, ok := f.puzzles[id]; !ok {
+		f.puzzles[id] = puzzle.Puzzle{ID: id, Day: d, Dataset: ds, Content: c}
+	}
+	f.mu.Unlock()
+
+	return f.Puzzle(ctx, id)
+}
+
+func (f *fakeStore) CreateRandom(_ context.Context, id, ds string, c puzzle.Content) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	if _, ok := f.puzzles[id]; ok {
+		return store.ErrIDTaken
+	}
+
+	f.puzzles[id] = puzzle.Puzzle{ID: id, Dataset: ds, Content: c}
+
+	return nil
+}
+
+func (f *fakeStore) Record(_ context.Context, id string, p store.Play) (store.Stats, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	st := f.stats[id]
+	st.Plays++
+	st.Mistakes += p.Mistakes
+
+	if p.Won {
+		st.Solves++
+	}
+
+	for n, g := range p.Solved {
+		st.GroupSolves[g]++
+		st.GroupOrder[g][n]++
+	}
+
+	f.stats[id] = st
+	f.records++
+
+	return st, nil
+}
+
+func (f *fakeStore) Stats(_ context.Context, id string) (store.Stats, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return f.stats[id], nil
+}
+
+var now = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+
+func newTestServer(t *testing.T) (*httptest.Server, *fakeStore) {
+	t.Helper()
+
+	fs := newFakeStore()
+	s := New(Options{
+		Store:   fs,
+		Catalog: catalog.NewStatic(fixture.Dataset(1)),
+		Feedback: http.HandlerFunc(
+			func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
+		),
+		Now: func() time.Time { return now },
+	})
+
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+
+	return ts, fs
+}
+
+func get(t *testing.T, ts *httptest.Server, path string) (int, string) {
+	t.Helper()
+
+	resp, err := ts.Client().Get(ts.URL + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	b, _ := io.ReadAll(resp.Body)
+
+	return resp.StatusCode, string(b)
+}
+
+func TestPages(t *testing.T) {
+	ts, fs := newTestServer(t)
+
+	tests := []struct {
+		path string
+		code int
+		want string
+	}{
+		{"/", http.StatusOK, "Puzzle #2938"},
+		{"/d/2018-11-15", http.StatusOK, "Puzzle #1"},
+		{"/d/2018-11-14", http.StatusNotFound, ""},
+		{"/d/2026-12-01", http.StatusNotFound, ""},
+		{"/d/nonsense", http.StatusNotFound, ""},
+		{"/p/abcdefgh", http.StatusNotFound, ""},
+		{"/p/bad", http.StatusNotFound, ""},
+		{"/health", http.StatusOK, "ok"},
+		{"/robots.txt", http.StatusOK, "User-agent"},
+		{"/favicon.svg", http.StatusOK, "<svg"},
+		{"/calendar?month=2018-11&day=2018-11-15", http.StatusOK, "datastar-patch-elements"},
+	}
+
+	for _, tt := range tests {
+		code, body := get(t, ts, tt.path)
+		if code != tt.code || !strings.Contains(body, tt.want) {
+			t.Errorf("GET %s = %d, want %d with %q", tt.path, code, tt.code, tt.want)
+		}
+	}
+
+	if _, ok := fs.puzzles["2026-11-30"]; !ok {
+		t.Error("today's puzzle was not stored")
+	}
+
+	// The same day gives the same puzzle.
+	_, a := get(t, ts, "/d/2018-11-15")
+	_, b := get(t, ts, "/d/2018-11-15")
+
+	if a != b {
+		t.Error("a day's page changed between two requests")
+	}
+}
+
+// TestPageHidesTheAnswer checks that a fresh page has no group label and no
+// group key.
+func TestPageHidesTheAnswer(t *testing.T) {
+	ts, fs := newTestServer(t)
+	_, body := get(t, ts, "/d/2018-11-15")
+	p := fs.puzzles["2018-11-15"]
+
+	for _, g := range p.Groups {
+		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(body, ">"+g.Label+"<") {
+			t.Errorf("the page shows group %q", g.Label)
+		}
+	}
+}
+
+func TestRandom(t *testing.T) {
+	ts, fs := newTestServer(t)
+
+	client := ts.Client()
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+	resp, err := client.Post(ts.URL+"/random", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = resp.Body.Close()
+
+	loc := resp.Header.Get("Location")
+	if resp.StatusCode != http.StatusSeeOther || !strings.HasPrefix(loc, "/p/") {
+		t.Fatalf("POST /random = %d %q", resp.StatusCode, loc)
+	}
+
+	if _, ok := fs.puzzles[strings.TrimPrefix(loc, "/p/")]; !ok {
+		t.Error("the random puzzle was not stored")
+	}
+
+	code, body := get(t, ts, loc)
+	if code != http.StatusOK || !strings.Contains(body, "Random puzzle") {
+		t.Errorf("GET %s = %d", loc, code)
+	}
+}
+
+// post sends the Datastar signals to /guess and returns the SSE body.
+func post(t *testing.T, ts *httptest.Server, sig map[string]any) (int, string) {
+	t.Helper()
+
+	b, _ := json.Marshal(sig)
+
+	resp, err := ts.Client().Post(ts.URL+"/guess", "application/json", bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	out, _ := io.ReadAll(resp.Body)
+
+	return resp.StatusCode, string(out)
+}
+
+func TestGuessPlaysAGame(t *testing.T) {
+	ts, fs := newTestServer(t)
+	get(t, ts, "/d/2018-11-15")
+	p := fs.puzzles["2018-11-15"]
+
+	var guesses [][]int
+
+	g0, g1 := p.Groups[0].Cards, p.Groups[1].Cards
+	oneAway := []int{g0[0], g0[1], g0[2], g1[0]}
+
+	_, body := post(t, ts, map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": oneAway})
+	if !strings.Contains(body, "One away") {
+		t.Fatalf("no one away: %s", body)
+	}
+
+	if strings.Contains(body, p.Groups[0].Label) {
+		t.Error("a wrong guess shows a group label")
+	}
+
+	guesses = append(guesses, oneAway)
+
+	for gi, g := range p.Groups {
+		code, body := post(
+			t,
+			ts,
+			map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": g.Cards[:]},
+		)
+		if code != http.StatusOK || !strings.Contains(body, g.Label) {
+			t.Fatalf("group %d: %d %s", gi, code, body)
+		}
+
+		guesses = append(guesses, g.Cards[:])
+	}
+
+	if fs.records != 1 {
+		t.Fatalf("records = %d, want 1", fs.records)
+	}
+
+	// A reload sends the finished game again. It must not count twice.
+	_, body = post(t, ts, map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": []int{}})
+	if !strings.Contains(body, "Solved!") || !strings.Contains(body, `"status":"won"`) {
+		t.Errorf("restore: %s", body)
+	}
+
+	if fs.records != 1 {
+		t.Errorf("records = %d after a restore, want 1", fs.records)
+	}
+
+	if st := fs.stats[p.ID]; st.Plays != 1 || st.Solves != 1 || st.Mistakes != 1 {
+		t.Errorf("stats = %+v", st)
+	}
+}
+
+func TestGuessRejectsBadInput(t *testing.T) {
+	ts, _ := newTestServer(t)
+	get(t, ts, "/d/2018-11-15")
+
+	tooMany := make([][]int, 20)
+
+	for _, sig := range []map[string]any{
+		{"puzzle": "nonsense"},
+		{"puzzle": "2018-11-15", "guesses": tooMany},
+	} {
+		if code, _ := post(t, ts, sig); code != http.StatusBadRequest {
+			t.Errorf("POST /guess %v = %d", sig, code)
+		}
+	}
+
+	if code, _ := post(t, ts, map[string]any{"puzzle": "zzzzzzzz"}); code != http.StatusNotFound {
+		t.Errorf("unknown puzzle = %d", code)
+	}
+}
+
+func TestNoData(t *testing.T) {
+	s := New(
+		Options{
+			Store:   newFakeStore(),
+			Catalog: emptySource{},
+			Now:     func() time.Time { return now },
+		},
+	)
+	ts := httptest.NewServer(s.Handler())
+	t.Cleanup(ts.Close)
+
+	if code, _ := get(t, ts, "/"); code != http.StatusServiceUnavailable {
+		t.Errorf("GET / without card data = %d", code)
+	}
+}
+
+type emptySource struct{}
+
+func (emptySource) Current() *catalog.Snapshot { return nil }
+
+func TestRandomRateLimit(t *testing.T) {
+	l := newLimiter(time.Minute, 2)
+
+	got := []bool{l.allow("a", 1, now), l.allow("a", 1, now), l.allow("a", 1, now)}
+	if !got[0] || !got[1] || got[2] {
+		t.Errorf("the limiter answered %v, want true, true, false", got)
+	}
+
+	if !l.allow("b", 1, now) {
+		t.Error("the limiter is not per client")
+	}
+
+	r := httptest.NewRequest(http.MethodGet, "/", nil)
+	r.Header.Set("X-Forwarded-For", "1.2.3.4, 5.6.7.8")
+
+	if ip := clientIP(r); ip != "5.6.7.8" {
+		t.Errorf("clientIP = %q", ip)
+	}
+}

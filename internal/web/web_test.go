@@ -1,0 +1,143 @@
+package web
+
+import (
+	"bytes"
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/dmikalova/keyforge-chains/internal/category"
+	"github.com/dmikalova/keyforge-chains/internal/game"
+	"github.com/dmikalova/keyforge-chains/internal/puzzle"
+	"github.com/dmikalova/keyforge-chains/internal/store"
+)
+
+func testPuzzle() *puzzle.Puzzle {
+	p := &puzzle.Puzzle{ID: "2018-11-16", Day: time.Date(2018, 11, 16, 0, 0, 0, 0, time.UTC)}
+
+	for i := range p.Cards {
+		p.Cards[i] = puzzle.Card{
+			ID:       "c",
+			Title:    "Card",
+			Type:     "creature",
+			TypeName: "Creature",
+			Image:    "x.webp",
+		}
+	}
+
+	for g := range p.Groups {
+		p.Groups[g] = puzzle.Group{
+			Tier:  category.Tier(g),
+			Label: "Group " + itoa(g),
+			Cards: [4]int{4 * g, 4*g + 1, 4*g + 2, 4*g + 3},
+		}
+	}
+
+	return p
+}
+
+func TestShareAndStats(t *testing.T) {
+	p := testPuzzle()
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 1, 2, 3}})
+
+	if got := ShareText(
+		p,
+		&s,
+	); got != "KeyForge Chains #2 (2018-11-16)\n🟨🟨🟨🟩\n🟨🟨🟨🟨\nhttps://chains.keyforge.cards/d/2018-11-16" {
+		t.Errorf("ShareText = %q", got)
+	}
+
+	st := &store.Stats{Plays: 4, Solves: 3, Mistakes: 6, GroupSolves: [4]int{4, 3, 1, 1}}
+	v := NewStatsView(p, st)
+
+	if v.SolveRate != "75%" || v.Mistakes != "1.5" || v.Hardest != "Group 3 (25% solved)" {
+		t.Errorf("stats = %+v", v)
+	}
+
+	if NewStatsView(p, &store.Stats{}).SolveRate != "" {
+		t.Error("no plays gave a solve rate")
+	}
+}
+
+func TestPageRenders(t *testing.T) {
+	p := testPuzzle()
+	today := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+	v := NewPageView(
+		p,
+		DayNav{Day: p.Day, Today: today},
+		CalendarFor(p.Day, today),
+		"https://x",
+		true,
+	)
+
+	var b bytes.Buffer
+	if err := PuzzlePage(v).Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+
+	html := b.String()
+
+	for _, want := range []string{"Puzzle #2", `data-pos="15"`, `alt="Card"`, "feedback-form", "/d/2018-11-15"} {
+		if !strings.Contains(html, want) {
+			t.Errorf("the page has no %q", want)
+		}
+	}
+
+	if strings.Contains(html, "Group 0") {
+		t.Error("the page shows a group label before the end")
+	}
+}
+
+func TestDayNav(t *testing.T) {
+	today := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+
+	first := DayNav{Day: puzzle.Epoch, Today: today}
+	if first.Prev() != "" || first.Next() != "/d/2018-11-16" ||
+		first.Label() != "#1 · Nov 15, 2018" {
+		t.Errorf("first day nav: %q %q %q", first.Prev(), first.Next(), first.Label())
+	}
+
+	last := DayNav{Day: today, Today: today}
+	if last.Next() != "" || !last.IsToday() || last.Prev() != "/d/2026-11-29" {
+		t.Errorf("today nav: %q %q", last.Prev(), last.Next())
+	}
+
+	if (DayNav{Today: today}).Daily() {
+		t.Error("a random puzzle is daily")
+	}
+}
+
+func TestCalendar(t *testing.T) {
+	today := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
+
+	c := NewCalendar(2010, 1, time.Time{}, today)
+	if c.Year != 2018 || c.Month != 11 || c.Prev != "" || c.Next == "" {
+		t.Errorf("clamped to %d-%d, prev %q next %q", c.Year, c.Month, c.Prev, c.Next)
+	}
+
+	if !c.Weeks[0][0].Blank || !c.Weeks[2][3].Disabled {
+		t.Errorf("November 2018 starts on a Thursday: %+v", c.Weeks[0])
+	}
+
+	if c.Weeks[2][4].Disabled || c.Weeks[2][4].Date.Day() != 15 {
+		t.Errorf("2018-11-15 is not playable: %+v", c.Weeks[2][4])
+	}
+
+	c = NewCalendar(2030, 5, today, today)
+	if c.Year != 2026 || c.Month != 11 || c.Next != "" {
+		t.Errorf("clamped to %d-%d", c.Year, c.Month)
+	}
+
+	if y, m, ok := ParseMonth("2020-02"); !ok || y != 2020 || m != 2 {
+		t.Error("ParseMonth")
+	}
+
+	if _, _, ok := ParseMonth("x"); ok {
+		t.Error("ParseMonth took x")
+	}
+
+	if got := CalendarURL(2020, 13, today); got != "/calendar?month=2021-01&day=2026-11-30" {
+		t.Errorf("CalendarURL = %q", got)
+	}
+}
