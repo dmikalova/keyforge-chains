@@ -172,7 +172,64 @@ The user was asleep. These decisions were made without a question.
    does not force one into the puzzle.
 10. **The browser sends card positions (0 to 15), not card IDs.**
 11. **The totals count a play when the game ends.** A started game that the
-    player leaves does not count.
+    player leaves does not count. A reload of a finished game does not count
+    again.
+12. **The rarities "Anomaly" and "Token Creature" are not rarity
+    categories.** The anomaly family and the card type cover them.
+13. **A category with more than 400 cards is broad.** Examples are "Type:
+    Creature" and "Ability: Play". A broad category still counts for
+    uniqueness. It does not count as a near miss, and it does not lower the
+    score of a group that it also covers.
+14. **The score.** Each red herring adds 3. Each near miss adds 1, up to 8.
+    A group that a category of an easier tier also covers loses 6, because
+    the group is then easier than its color. A robot group is always a number
+    group, so that cover does not count.
+15. **One family mix for each search.** A generate call picks one family of
+    each tier first. It searches for 12 good candidates in that mix and keeps
+    the best. If the mix gives no candidate in 4,000 attempts, the call picks
+    a new mix. Without this rule, the best score favored the families that
+    make red herrings easily, and anomaly, weapons and card types filled most
+    puzzles.
+16. **Weights.** Anomaly (21 cards) and robot names (15 cards) have half the
+    weight of the other families, so their few cards do not repeat often.
+17. **The limits of one generate call.** 60,000 attempts or 4 seconds. On
+    the real dataset a call takes about 1,400 attempts and 10 ms.
+18. **Title word labels.** The label is "___ Blaster" when the word ends all 4
+    titles, "Dark ___" when it starts all 4, and `Title has "Imp"` otherwise.
+19. **Number words.** The number family uses any digit and these words: one
+    to thirteen, twenty to fifty, hundred, thousand, million, zero, first,
+    third, fourth and fifth. "Second" has a second sense, so it is not in the
+    list. "The Chosen One" counts.
+20. **Word lists leave out words with a second common sense.** Examples are
+    "seal" and "fly" for animals, "horn" for body parts and "staff" for
+    weapons.
+21. **The puzzle page caches each stored puzzle in memory**, up to 4,000
+    puzzles. A stored puzzle never changes, so the cache is never stale.
+22. **The first load of the card data runs before the server listens**, with
+    a limit of 90 seconds. Without card data, a new puzzle answers 503.
+23. **The share text uses the day URL** (`/d/2026-11-30`), not `/`, so an old
+    share still opens the same puzzle.
+24. **The link preview image is the keyforge.cards image.** Chains has no
+    image of its own yet.
+25. **The header shows the key logo as the link to keyforge.cards**, then the
+    site name. The footer has the theme picker, as on keyforge.cards.
+26. **On a desk, a hover of 0.6 seconds shows a peek** of the card zoom next
+    to the card. A click on the i button opens the full zoom. On a phone, a
+    long press of 0.45 seconds opens the zoom.
+27. **A wrong guess keeps the selection**, as in Connections. A right guess
+    clears it.
+28. **`mage ui:check` reads the answers from the database.** Without `-db`,
+    `uicheck` checks a deployed site: it loses a random puzzle with guesses of
+    the first cards.
+
+## Known gaps
+
+- The rarity symbol is small on a phone. Rarity groups are hard to see
+  without the zoom.
+- The word lists are hand-made. Report a wrong word with the Feedback
+  button.
+- There is no streak and no history of the player across devices.
+- The page has no image of its own for link previews.
 
 ## Later
 
