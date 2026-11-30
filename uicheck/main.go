@@ -28,7 +28,9 @@ import (
 func main() {
 	base := flag.String("base", "http://localhost:8080", "the URL of the site")
 	out := flag.String("out", "tmp/ui", "the directory for the screenshots")
-	db := flag.String("db", "", "the database URL, to read the answers")
+	db := flag.String(
+		"db", "", "the database URL, to read the answers; without it, check a deployed site",
+	)
 	day := flag.String("day", "2018-11-15", "the day to play")
 	flag.Parse()
 
@@ -99,11 +101,17 @@ func run(base, out, db, day string, w width) bool {
 
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
 
+	if db == "" {
+		c.live(day)
+
+		return !c.failed
+	}
+
 	c.win(day)
 	c.zoom()
 	c.reload(day)
 	c.lose()
-	c.calendar(day)
+	c.calendar(day, true)
 
 	return !c.failed
 }
@@ -343,7 +351,7 @@ func (c *checker) lose() {
 }
 
 // calendar opens the day picker and moves to the next month.
-func (c *checker) calendar(day string) {
+func (c *checker) calendar(day string, played bool) {
 	c.open("/d/" + day)
 	c.jsClick(".day-button")
 	c.wait(300 * time.Millisecond)
@@ -351,8 +359,10 @@ func (c *checker) calendar(day string) {
 	shown := c.eval(`getComputedStyle(document.querySelector('.calendar-pop')).display`)
 	c.expect("calendar opens", shown != "none", shown)
 
-	won := c.count(".cal-day.won")
-	c.expect("calendar marks the solved day", won >= 1, strconv.Itoa(won))
+	if played {
+		won := c.count(".cal-day.won")
+		c.expect("calendar marks the solved day", won >= 1, strconv.Itoa(won))
+	}
 	c.shot("calendar")
 
 	before := c.eval(`document.getElementById('cal-month').value`)
@@ -361,4 +371,52 @@ func (c *checker) calendar(day string) {
 
 	after := c.eval(`document.getElementById('cal-month').value`)
 	c.expect("calendar next month", before != after, before+" -> "+after)
+}
+
+// live checks a deployed site without the database: the pages render, and a
+// random puzzle plays to its end with guesses of the first 4 cards left.
+func (c *checker) live(day string) {
+	for _, path := range []string{"/", "/d/" + day} {
+		c.open(path)
+		n := c.count(".grid .tile")
+		c.expect(path+" shows 16 cards", n == 16, strconv.Itoa(n))
+		c.noSideScroll(path)
+	}
+
+	c.shot("live-day")
+
+	c.jsClick(`.actions form button`)
+	c.wait(2500 * time.Millisecond)
+
+	url := c.eval(`location.pathname`)
+	c.expect("random puzzle URL", strings.HasPrefix(url, "/p/"), url)
+	c.shot("live-random")
+
+	for i := 0; i < 8 && c.count(".result") == 0; i++ {
+		pos := c.eval(
+			`[...document.querySelectorAll('.grid .tile')].map(t => t.dataset.pos).filter((_, j, a) => j < 3 || j === 3 + (` +
+				strconv.Itoa(
+					i,
+				) + ` % (a.length - 3))).join(',')`,
+		)
+
+		var cards []int
+
+		for p := range strings.SplitSeq(pos, ",") {
+			n, _ := strconv.Atoi(p)
+			cards = append(cards, n)
+		}
+
+		c.guess(cards)
+
+		if i == 0 {
+			c.expect("a guess round-trips", c.count("#game .row") == 1 ||
+				c.text(".toast") != "", c.text(".toast"))
+		}
+	}
+
+	c.expect("the game ends", c.count(".result") == 1, c.text(".result h2"))
+	c.expect("all groups shown", c.count("#game .row") == 4, strconv.Itoa(c.count("#game .row")))
+	c.shot("live-end")
+	c.calendar(day, false)
 }
