@@ -19,6 +19,7 @@ import (
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/game"
+	"github.com/dmikalova/keyforge-chains/internal/og"
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 	"github.com/dmikalova/keyforge-chains/internal/store"
 	"github.com/dmikalova/keyforge-chains/internal/web"
@@ -45,7 +46,10 @@ type Options struct {
 	// Feedback is the POST handler of the feedback form. Nil turns the form
 	// off.
 	Feedback http.Handler
-	Logger   *slog.Logger
+	// OG renders the link-preview images. Nil gets one that fetches the
+	// card images from the public bucket.
+	OG     *og.Renderer
+	Logger *slog.Logger
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
 }
@@ -68,6 +72,7 @@ type Server struct {
 	store    Store
 	catalog  catalog.Source
 	feedback http.Handler
+	og       *og.Renderer
 	log      *slog.Logger
 	now      func() time.Time
 
@@ -85,6 +90,7 @@ func New(o Options) *Server {
 		store:    o.Store,
 		catalog:  o.Catalog,
 		feedback: o.Feedback,
+		og:       o.OG,
 		log:      o.Logger,
 		now:      o.Now,
 		random:   newLimiter(randomEvery, randomBurst),
@@ -97,6 +103,16 @@ func New(o Options) *Server {
 
 	if s.log == nil {
 		s.log = slog.Default()
+	}
+
+	if s.og == nil {
+		// New fails only if the embedded Go fonts do not parse.
+		r, err := og.New(nil, ogCacheSize)
+		if err != nil {
+			panic(err)
+		}
+
+		s.og = r
 	}
 
 	return s
@@ -112,6 +128,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /random", s.newRandom)
 	mux.HandleFunc("POST /guess", s.guess)
 	mux.HandleFunc("GET /calendar", s.calendar)
+	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
+	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
 	mux.HandleFunc("GET /favicon.svg", favicon)
 	mux.HandleFunc("GET /robots.txt", handleRobots)
 	mux.Handle("GET /static/", web.StaticHandler())

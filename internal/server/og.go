@@ -1,0 +1,119 @@
+package server
+
+import (
+	"context"
+	"io/fs"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/dmikalova/keyforge-chains/internal/puzzle"
+	"github.com/dmikalova/keyforge-chains/internal/store"
+	"github.com/dmikalova/keyforge-chains/internal/web"
+)
+
+const (
+	// ogCacheSize is how many preview PNGs the server keeps. One is about
+	// 1 MB.
+	ogCacheSize = 32
+	// ogTimeout bounds one render, card image fetches included.
+	ogTimeout = 20 * time.Second
+	// cacheImmutable is the header of an image that never changes: a stored
+	// puzzle never changes, and a day's image has the day in its path.
+	cacheImmutable = "public, max-age=31536000, immutable"
+	// cacheShort is the header of a fallback image, so a crawler tries
+	// again later.
+	cacheShort = "public, max-age=300"
+)
+
+// ogDay serves the preview image of a day: /og/d/YYYY-MM-DD.png.
+func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
+	id, ok := strings.CutSuffix(r.PathValue("file"), ".png")
+
+	d, valid := puzzle.ParseDay(id)
+	if !ok || !valid || d.Before(puzzle.Epoch) || d.After(s.todayDate()) {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	p, err := s.dayPuzzle(r.Context(), d)
+	if err != nil {
+		s.log.Error("load a day's puzzle for its image", "error", err, "day", id)
+		s.ogFallback(w, r)
+
+		return
+	}
+
+	s.serveOG(w, r, p)
+}
+
+// ogRandom serves the preview image of a random puzzle: /og/p/<id>.png.
+func (s *Server) ogRandom(w http.ResponseWriter, r *http.Request) {
+	id, ok := strings.CutSuffix(r.PathValue("file"), ".png")
+	if !ok || !puzzle.ValidRandomID(id) {
+		http.NotFound(w, r)
+
+		return
+	}
+
+	p, err := s.loadPuzzle(r.Context(), id)
+	if err != nil {
+		if err == store.ErrNotFound {
+			http.NotFound(w, r)
+
+			return
+		}
+
+		s.log.Error("load a random puzzle for its image", "error", err, "id", id)
+		s.ogFallback(w, r)
+
+		return
+	}
+
+	s.serveOG(w, r, p)
+}
+
+func (s *Server) serveOG(w http.ResponseWriter, r *http.Request, p *puzzle.Puzzle) {
+	ctx, cancel := context.WithTimeout(r.Context(), ogTimeout)
+	defer cancel()
+
+	start := time.Now()
+
+	b, ok, err := s.og.Image(ctx, p)
+	if err != nil {
+		s.log.Error("render a preview image", "error", err, "id", p.ID)
+		s.ogFallback(w, r)
+
+		return
+	}
+
+	if took := time.Since(start); took > 50*time.Millisecond {
+		s.log.Info("rendered a preview image", "id", p.ID, "ms", took.Milliseconds(), "cards", ok)
+	}
+
+	w.Header().Set("Content-Type", "image/png")
+
+	if ok {
+		w.Header().Set("Cache-Control", cacheImmutable)
+	} else {
+		w.Header().Set("Cache-Control", cacheShort)
+	}
+
+	_, _ = w.Write(b)
+}
+
+// ogFallback serves the keyforge.cards preview image. A preview never
+// answers 500.
+func (s *Server) ogFallback(w http.ResponseWriter, _ *http.Request) {
+	b, err := fs.ReadFile(web.Static, "img/og.jpg")
+	if err != nil {
+		http.Error(w, "no image", http.StatusServiceUnavailable)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Cache-Control", cacheShort)
+	_, _ = w.Write(b)
+}

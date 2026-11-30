@@ -27,6 +27,7 @@ at the screenshots in `tmp/ui`.
 | `internal/server`     | The routes and the rate limit                             |
 | `internal/web`        | templ pages, view models and the embedded static files    |
 | `internal/feedback`   | The feedback form sender, copied from keyfordle           |
+| `internal/og`         | The link preview image of a puzzle                        |
 | `internal/config`     | Reading `/secrets/config.json` and validating it          |
 | `uicheck`             | The browser checks of `mage ui:check` (its own Go module) |
 | `db/schema.hcl`       | The Atlas schema that CI applies to Supabase              |

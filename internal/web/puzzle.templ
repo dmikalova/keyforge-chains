@@ -4,7 +4,7 @@ import "strconv"
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
 templ PuzzlePage(v PageView) {
-	@page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Base) {
+	@page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Base, PuzzleURL(v.ID), OGImageURL(v.ID)) {
 		<body>
 			@header(v.Feedback)
 			<main
@@ -155,7 +155,7 @@ templ row(r RowView) {
 			for _, c := range r.Cards {
 				<li>
 					<button type="button" class="row-card" data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title }>
-						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy"/>
+						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
 						<span class="cap">{ c.Title }</span>
 					</button>
 				</li>
@@ -227,7 +227,7 @@ templ zooms(v PageView) {
 						@closeIcon()
 					</button>
 					<figure class="zoom-image">
-						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy"/>
+						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
 					</figure>
 					<div class="zoom-info">
 						<h2>{ c.Title }</h2>

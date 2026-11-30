@@ -114,6 +114,7 @@ func newTestServer(t *testing.T) (*httptest.Server, *fakeStore) {
 		Feedback: http.HandlerFunc(
 			func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 		),
+		OG:  testOG(t, nil),
 		Now: func() time.Time { return now },
 	})
 

@@ -363,3 +363,13 @@ func mistakeDots(left int) []bool {
 func statusExpr(day, status string) string {
 	return "chains.status(" + js(day) + ") === " + js(status)
 }
+
+// OGImageURL is the path of a puzzle's link-preview image. A day's image has
+// the day in its path, so today's image never goes stale.
+func OGImageURL(id string) string {
+	if _, ok := puzzle.ParseDay(id); ok {
+		return "/og/d/" + id + ".png"
+	}
+
+	return "/og/p/" + id + ".png"
+}

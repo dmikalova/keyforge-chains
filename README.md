@@ -25,18 +25,20 @@ site reads it again when it changes, so a new set needs no deploy.
 
 ## Routes
 
-| Route                | Purpose                                         |
-| -------------------- | ----------------------------------------------- |
-| `GET /`              | Today's puzzle                                  |
-| `GET /d/{day}`       | The puzzle of a day (YYYY-MM-DD)                |
-| `GET /p/{id}`        | A random puzzle                                 |
-| `POST /random`       | Make a random puzzle, then redirect to it       |
-| `POST /guess`        | Check the guesses (Datastar SSE)                |
-| `GET /calendar`      | One month of the day picker (Datastar SSE)      |
-| `POST /api/feedback` | Send feedback to Discord                        |
-| `GET /static/*`      | Embedded CSS, JS, fonts and images              |
-| `GET /favicon.svg`   | The key logo that every keyforge.cards site has |
-| `GET /health`        | Liveness, no database                           |
+| Route                 | Purpose                                         |
+| --------------------- | ----------------------------------------------- |
+| `GET /`               | Today's puzzle                                  |
+| `GET /d/{day}`        | The puzzle of a day (YYYY-MM-DD)                |
+| `GET /p/{id}`         | A random puzzle                                 |
+| `POST /random`        | Make a random puzzle, then redirect to it       |
+| `POST /guess`         | Check the guesses (Datastar SSE)                |
+| `GET /calendar`       | One month of the day picker (Datastar SSE)      |
+| `GET /og/d/{day}.png` | The link preview image of a day                 |
+| `GET /og/p/{id}.png`  | The link preview image of a random puzzle       |
+| `POST /api/feedback`  | Send feedback to Discord                        |
+| `GET /static/*`       | Embedded CSS, JS, fonts and images              |
+| `GET /favicon.svg`    | The key logo that every keyforge.cards site has |
+| `GET /health`         | Liveness, no database                           |
 
 ## Developing
 

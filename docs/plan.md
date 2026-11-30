@@ -103,16 +103,18 @@ The generator writes an exact label for each group, for example "Power 3",
 
 ## Routes
 
-| Route                | Purpose                                         |
-| -------------------- | ----------------------------------------------- |
-| `GET /`              | The puzzle of today                             |
-| `GET /d/{date}`      | The puzzle of a day, from 2018-11-15 to today   |
-| `GET /p/{id}`        | A random puzzle                                 |
-| `POST /random`       | Make a random puzzle, then redirect to it       |
-| `POST /guess`        | Check the guesses (Datastar SSE)                |
-| `GET /calendar`      | One month of the day picker (Datastar SSE)      |
-| `POST /api/feedback` | Send feedback to Discord                        |
-| `GET /health`        | Liveness, no database                           |
+| Route                 | Purpose                                       |
+| --------------------- | --------------------------------------------- |
+| `GET /`               | The puzzle of today                           |
+| `GET /d/{date}`       | The puzzle of a day, from 2018-11-15 to today |
+| `GET /p/{id}`         | A random puzzle                               |
+| `POST /random`        | Make a random puzzle, then redirect to it     |
+| `POST /guess`         | Check the guesses (Datastar SSE)              |
+| `GET /calendar`       | One month of the day picker (Datastar SSE)    |
+| `GET /og/d/{day}.png` | The link preview image of a day               |
+| `GET /og/p/{id}.png`  | The link preview image of a random puzzle     |
+| `POST /api/feedback`  | Send feedback to Discord                      |
+| `GET /health`         | Liveness, no database                         |
 
 ## Play
 
@@ -209,8 +211,8 @@ The user was asleep. These decisions were made without a question.
     a limit of 90 seconds. Without card data, a new puzzle answers 503.
 23. **The share text uses the day URL** (`/d/2026-11-30`), not `/`, so an old
     share still opens the same puzzle.
-24. **The link preview image is the keyforge.cards image.** Chains has no
-    image of its own yet.
+24. **Each puzzle has its own link preview image.** See "Link preview".
+    It replaced the keyforge.cards image on 2026-11-30.
 25. **The header shows the key logo as the link to keyforge.cards**, then the
     site name. The footer has the theme picker, as on keyforge.cards.
 26. **On a desk, a hover of 0.6 seconds shows a peek** of the card zoom next
@@ -222,6 +224,34 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## Link preview
+
+- `/og/d/YYYY-MM-DD.png` and `/og/p/<id>.png` render a 1200x630 PNG: 3
+  cards of the board, fanned, with "KeyForge Chains", the puzzle number and
+  the day.
+- The 3 cards come from a hash of the puzzle ID, not from the groups. The
+  image never shows a label. So the image gives nothing away, and one URL
+  always gives the same image.
+- The page head points `og:image` and `twitter:image` at the image of its
+  puzzle. `/` points at the dated path of today, so a cached image never goes
+  stale.
+- The text uses the Go fonts (`golang.org/x/image/font/gofont`, BSD
+  license). TeutonFett is a WOFF file, and the Go font parser does not read
+  WOFF.
+- The colors are the default keyforge.cards theme. A crawler has no theme
+  cookie.
+- The server fetches the 3 card images from the public bucket at the same
+  time, with a timeout of 10 seconds, and decodes the WebP with
+  `golang.org/x/image/webp`.
+- An image with its cards is cached in memory (32 images, least recently
+  used first out) and sent with `Cache-Control: public, max-age=31536000,
+  immutable`.
+- If a card image does not load, the image has the text only. It is not
+  cached and has `max-age=300`. If the puzzle does not load, the server sends
+  the keyforge.cards image with `max-age=300`. A preview never answers 500.
+- A cold render takes about 0.2 to 0.3 seconds on a laptop, most of it the
+  image fetch. Only crawlers pay it.
+
 ## Known gaps
 
 - The rarity symbol is small on a phone. Rarity groups are hard to see
@@ -229,7 +259,6 @@ The user was asleep. These decisions were made without a question.
 - The word lists are hand-made. Report a wrong word with the Feedback
   button.
 - There is no streak and no history of the player across devices.
-- The page has no image of its own for link previews.
 
 ## Later
 

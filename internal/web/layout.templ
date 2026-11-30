@@ -2,7 +2,7 @@ package web
 
 // page is the HTML shell every page shares. The theme script runs before the
 // first paint, so it is not deferred.
-templ page(title, description, base string) {
+templ page(title, description, base, pageURL, imageURL string) {
 	<!DOCTYPE html>
 	<html lang="en">
 		<head>
@@ -14,11 +14,15 @@ templ page(title, description, base string) {
 			<meta property="og:title" content={ title }/>
 			<meta property="og:description" content={ description }/>
 			<meta property="og:site_name" content="keyforge.cards"/>
-			<meta property="og:image" content={ base + "/static/img/og.jpg" }/>
-			<meta property="og:image:type" content="image/jpeg"/>
+			<meta property="og:url" content={ base + pageURL }/>
+			<meta property="og:image" content={ base + imageURL }/>
+			<meta property="og:image:type" content="image/png"/>
 			<meta property="og:image:width" content="1200"/>
 			<meta property="og:image:height" content="630"/>
 			<meta name="twitter:card" content="summary_large_image"/>
+			<meta name="twitter:title" content={ title }/>
+			<meta name="twitter:description" content={ description }/>
+			<meta name="twitter:image" content={ base + imageURL }/>
 			<meta name="theme-color" content="#1a0f20"/>
 			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
 			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
