@@ -1,0 +1,62 @@
+# keyforge-chains
+
+Conventions for this repository. The plan is in `docs/plan.md` and the
+vocabulary in `CONTEXT.md`.
+
+## Validation
+
+Run `mage ci:fix && mage ci:check` before calling work done. It must print
+`ALL GREEN`. The build step also fails when a `.templ` file changed without
+`mage templ`.
+
+Run `mage ui:check` before you push a change to a page, the CSS or
+`chains.js`. It needs Chrome and `CHAINS_TEST_DATABASE_URL` (README.md). Look
+at the screenshots in `tmp/ui`.
+
+## Package layout
+
+| Path                  | Role                                                      |
+| --------------------- | --------------------------------------------------------- |
+| `cmd/keyforge-chains` | The Cloud Run entrypoint: load, connect, serve            |
+| `internal/category`   | The families, the word lists and the category catalog     |
+| `internal/solver`     | Counts the ways to split 16 cards into 4 valid groups     |
+| `internal/puzzle`     | The puzzle model, the generator and the group labels      |
+| `internal/game`       | Replays the guesses of a player                           |
+| `internal/catalog`    | The dataset loader (`data/latest.json` pointer)           |
+| `internal/store`      | The Postgres queries                                      |
+| `internal/server`     | The routes and the rate limit                             |
+| `internal/web`        | templ pages, view models and the embedded static files    |
+| `internal/feedback`   | The feedback form sender, copied from keyfordle           |
+| `internal/config`     | Reading `/secrets/config.json` and validating it          |
+| `uicheck`             | The browser checks of `mage ui:check` (its own Go module) |
+| `db/schema.hcl`       | The Atlas schema that CI applies to Supabase              |
+
+## Rules
+
+- **A stored puzzle never changes.** The store keeps a copy of every card. Do
+  not derive a puzzle from a seed or from the current dataset.
+- **The database decides the day's puzzle.** A day is claimed with an insert
+  that does nothing on conflict, then read back.
+- **The answer never reaches the browser before the game ends.** The page
+  sends card positions; the server replays the guesses. Do not put group data
+  in the page, in a signal or in a data attribute of a playing game.
+- **Every category counts for uniqueness.** A new family goes in
+  `category.Families` and `facts`. The solver then checks it on every new
+  puzzle.
+- **Commit the generated templ code.** Run `mage templ` after editing a
+  `.templ` file.
+- **Do not edit the theme files by hand.** Run `mage theme`.
+- **`/health` never touches the database.**
+- **The Discord webhook URL is a credential.** It never appears in a log or an
+  error.
+
+## Talking to Supabase
+
+The connection string is the transaction pooler on port 6543. That pooler
+hands a different backend to each statement, so prepared statements do not
+survive. `internal/store` sets `pgx.QueryExecModeSimpleProtocol` and zeroes
+both caches. Do not remove those lines.
+
+Migrations run in CI, not at boot. CI finds `db/schema.hcl`, reads
+`DATABASE_URL_SESSION` from the `keyforge-chains-config` secret and runs
+`atlas schema apply` against the `keyforge_chains` schema. It refuses to drop.

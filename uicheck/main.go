@@ -1,0 +1,364 @@
+// Command uicheck plays the puzzle page in headless Chrome at a desk width
+// and a phone width. It checks what the Go tests do not reach: the page is
+// not blank, a full game plays to the end, a loss reveals the groups, the
+// zoom opens, the progress comes back after a reload, and the phone layout
+// has no horizontal scroll. Run it with `mage ui:check`.
+//
+// It reads the answers from the database, because the page never has them.
+// It is its own module, so the site's module does not depend on chromedp.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/chromedp/cdproto/emulation"
+	"github.com/chromedp/cdproto/runtime"
+	"github.com/chromedp/chromedp"
+	"github.com/jackc/pgx/v5"
+)
+
+func main() {
+	base := flag.String("base", "http://localhost:8080", "the URL of the site")
+	out := flag.String("out", "tmp/ui", "the directory for the screenshots")
+	db := flag.String("db", "", "the database URL, to read the answers")
+	day := flag.String("day", "2018-11-15", "the day to play")
+	flag.Parse()
+
+	if err := os.MkdirAll(*out, 0o750); err != nil {
+		fmt.Println("ERROR", err)
+		os.Exit(1)
+	}
+
+	failed := false
+
+	for _, w := range []width{{"wide", 1280, 900, false}, {"narrow", 390, 844, true}} {
+		if !run(*base, *out, *db, *day, w) {
+			failed = true
+		}
+	}
+
+	if failed {
+		fmt.Println("FAILED")
+		os.Exit(1)
+	}
+
+	fmt.Println("ALL UI CHECKS PASS")
+}
+
+// width is one screen size.
+type width struct {
+	name   string
+	w, h   int64
+	mobile bool
+}
+
+// checker runs the checks at one width.
+type checker struct {
+	ctx    context.Context
+	base   string
+	out    string
+	db     string
+	w      width
+	failed bool
+}
+
+func run(base, out, db, day string, w width) bool {
+	actx, cancel := chromedp.NewExecAllocator(
+		context.Background(),
+		chromedp.DefaultExecAllocatorOptions[:]...)
+	defer cancel()
+
+	ctx, cancel := chromedp.NewContext(actx)
+	defer cancel()
+
+	ctx, cancel = context.WithTimeout(ctx, 5*time.Minute)
+	defer cancel()
+
+	c := &checker{ctx: ctx, base: base, out: out, db: db, w: w}
+
+	chromedp.ListenTarget(ctx, func(ev any) {
+		switch e := ev.(type) {
+		case *runtime.EventConsoleAPICalled:
+			if e.Type == "error" {
+				for _, a := range e.Args {
+					c.fail("console error", string(a.Value)+" "+a.Description)
+				}
+			}
+		case *runtime.EventExceptionThrown:
+			c.fail("exception", e.ExceptionDetails.Text+" "+exception(e.ExceptionDetails))
+		}
+	})
+
+	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
+
+	c.win(day)
+	c.zoom()
+	c.reload(day)
+	c.lose()
+	c.calendar(day)
+
+	return !c.failed
+}
+
+func exception(d *runtime.ExceptionDetails) string {
+	if d.Exception == nil {
+		return ""
+	}
+
+	return d.Exception.Description
+}
+
+func (c *checker) fail(label, got string) {
+	c.failed = true
+	fmt.Printf("FAIL %s %s: %s\n", c.w.name, label, got)
+}
+
+func (c *checker) expect(label string, ok bool, got string) {
+	if !ok {
+		c.fail(label, got)
+
+		return
+	}
+
+	fmt.Printf("PASS %s %s: %s\n", c.w.name, label, got)
+}
+
+func (c *checker) must(err error) {
+	if err != nil {
+		fmt.Printf("ERROR %s: %v\n", c.w.name, err)
+		os.Exit(1)
+	}
+}
+
+func (c *checker) wait(d time.Duration) { c.must(chromedp.Run(c.ctx, chromedp.Sleep(d))) }
+
+func (c *checker) eval(js string) string {
+	var s string
+	c.must(chromedp.Run(c.ctx, chromedp.Evaluate(js, &s)))
+
+	return s
+}
+
+func (c *checker) open(path string) {
+	c.must(chromedp.Run(c.ctx, chromedp.Navigate(c.base+path), chromedp.WaitReady("body")))
+	c.wait(900 * time.Millisecond)
+}
+
+func (c *checker) shot(name string) {
+	var b []byte
+	c.must(
+		chromedp.Run(c.ctx, chromedp.Sleep(400*time.Millisecond), chromedp.FullScreenshot(&b, 80)),
+	)
+	c.must(os.WriteFile(filepath.Join(c.out, c.w.name+"-"+name+".jpg"), b, 0o600))
+}
+
+// jsClick clicks the first element that matches the selector.
+func (c *checker) jsClick(sel string) bool {
+	ok := c.eval(`(() => { const e = document.querySelector(` + strconv.Quote(sel) +
+		`); if (!e) return 'missing'; e.click(); return 'ok' })()`)
+	if ok != "ok" {
+		c.fail("click "+sel, ok)
+
+		return false
+	}
+
+	return true
+}
+
+func (c *checker) count(sel string) int {
+	n, _ := strconv.Atoi(
+		c.eval(`String(document.querySelectorAll(` + strconv.Quote(sel) + `).length)`),
+	)
+
+	return n
+}
+
+func (c *checker) text(sel string) string {
+	return c.eval(`document.querySelector(` + strconv.Quote(sel) + `)?.innerText ?? ''`)
+}
+
+// noSideScroll checks that the page is no wider than the screen.
+func (c *checker) noSideScroll(label string) {
+	got := c.eval(`document.documentElement.scrollWidth + ' <= ' + window.innerWidth`)
+	parts := strings.Split(got, " <= ")
+	a, _ := strconv.Atoi(parts[0])
+	b, _ := strconv.Atoi(parts[len(parts)-1])
+	c.expect(label+": no horizontal scroll", a <= b, got)
+}
+
+// guess selects the cards at the positions and submits them.
+func (c *checker) guess(pos []int) {
+	c.jsClick("#game .controls button:nth-child(2)") // Deselect all
+
+	for _, p := range pos {
+		c.jsClick(fmt.Sprintf(`.tile[data-pos="%d"] .pick`, p))
+	}
+
+	c.wait(150 * time.Millisecond)
+	c.jsClick("#game .controls button.primary")
+	c.wait(1200 * time.Millisecond)
+}
+
+type content struct {
+	Groups []struct {
+		Label string `json:"label"`
+		Cards []int  `json:"cards"`
+	} `json:"groups"`
+}
+
+// answer reads the groups of a puzzle from the database.
+func (c *checker) answer(id string) content {
+	conn, err := pgx.Connect(c.ctx, c.db)
+	c.must(err)
+
+	defer func() { _ = conn.Close(c.ctx) }()
+
+	var raw []byte
+	c.must(
+		conn.QueryRow(c.ctx, `SELECT content FROM keyforge_chains.puzzles WHERE id = $1`, id).
+			Scan(&raw),
+	)
+
+	var out content
+	c.must(json.Unmarshal(raw, &out))
+
+	return out
+}
+
+// win plays a day's puzzle to a win, with one "one away" mistake first.
+func (c *checker) win(day string) {
+	c.open("/d/" + day)
+
+	tiles := c.count(".grid .tile")
+	c.expect("page shows 16 cards", tiles == 16, strconv.Itoa(tiles))
+	c.expect("heading", strings.Contains(c.text("h1"), "Puzzle #"), c.text("h1"))
+	c.expect(
+		"captions",
+		c.count(".tile .cap") == 16 && c.text(".tile .cap") != "",
+		c.text(".tile .cap"),
+	)
+	c.noSideScroll("start")
+	c.shot("start")
+
+	a := c.answer(day)
+
+	g0, g1 := a.Groups[0].Cards, a.Groups[1].Cards
+	c.guess([]int{g0[0], g0[1], g0[2], g1[0]})
+	c.expect("one away", strings.Contains(c.text(".toast"), "One away"), c.text(".toast"))
+	c.shot("one-away")
+
+	for gi := range a.Groups {
+		c.guess(a.Groups[gi].Cards)
+		rows := c.count("#game .row")
+		c.expect(fmt.Sprintf("group %d solved", gi), rows == gi+1, strconv.Itoa(rows)+" rows")
+
+		if gi == 1 {
+			c.noSideScroll("mid-game")
+			c.shot("mid-game")
+		}
+	}
+
+	c.expect("result", c.text(".result h2") == "Solved!", c.text(".result h2"))
+	share := c.eval(`document.querySelector(".result [data-share]")?.dataset.share ?? ""`)
+	c.expect("share grid", strings.Contains(share, "KeyForge Chains #1 (2018-11-15)") &&
+		strings.Count(share, "\n") == 6, share)
+	c.expect("stats", c.count(".stats div") == 4, c.text(".stats"))
+	c.noSideScroll("won")
+	c.shot("won")
+}
+
+// zoom opens a card's zoom from a solved row and checks its gallery link.
+func (c *checker) zoom() {
+	c.jsClick("#game .row .row-card")
+	c.wait(400 * time.Millisecond)
+
+	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	c.expect("zoom opens", open == "true", open)
+
+	link := c.eval(
+		`(() => { const a = document.querySelector('dialog.zoom[open] .gallery-link'); ` +
+			`return a && getComputedStyle(a).display !== 'none' ? a.href : 'hidden' })()`,
+	)
+	c.expect(
+		"gallery link after the end",
+		strings.HasPrefix(link, "https://gallery.keyforge.cards/?card="),
+		link,
+	)
+	c.noSideScroll("zoom")
+	c.shot("zoom")
+	c.jsClick("dialog.zoom[open] [data-close]")
+}
+
+// reload checks that the finished game comes back after a reload.
+func (c *checker) reload(day string) {
+	c.open("/d/" + day)
+	c.wait(800 * time.Millisecond)
+
+	rows := c.count("#game .row")
+	c.expect(
+		"progress restored",
+		rows == 4 && c.text(".result h2") == "Solved!",
+		strconv.Itoa(rows)+" rows",
+	)
+}
+
+// lose makes a random puzzle and loses it with 4 mistakes.
+func (c *checker) lose() {
+	c.open("/")
+	c.expect("today renders", c.count(".grid .tile") == 16, strconv.Itoa(c.count(".grid .tile")))
+
+	c.jsClick(`.actions form button`)
+	c.wait(1500 * time.Millisecond)
+
+	url := c.eval(`location.pathname`)
+	c.expect("random puzzle URL", strings.HasPrefix(url, "/p/"), url)
+
+	a := c.answer(strings.TrimPrefix(url, "/p/"))
+
+	for i := range 4 {
+		var pos []int
+		for g := range 4 {
+			pos = append(pos, a.Groups[g].Cards[i])
+		}
+
+		c.guess(pos)
+	}
+
+	c.expect("loss", c.text(".result h2") == "Next time!", c.text(".result h2"))
+	c.expect(
+		"groups revealed",
+		c.count("#game .row.revealed") == 4,
+		strconv.Itoa(c.count("#game .row.revealed")),
+	)
+	c.noSideScroll("lost")
+	c.shot("lost")
+}
+
+// calendar opens the day picker and moves to the next month.
+func (c *checker) calendar(day string) {
+	c.open("/d/" + day)
+	c.jsClick(".day-button")
+	c.wait(300 * time.Millisecond)
+
+	shown := c.eval(`getComputedStyle(document.querySelector('.calendar-pop')).display`)
+	c.expect("calendar opens", shown != "none", shown)
+
+	won := c.count(".cal-day.won")
+	c.expect("calendar marks the solved day", won >= 1, strconv.Itoa(won))
+	c.shot("calendar")
+
+	before := c.eval(`document.getElementById('cal-month').value`)
+	c.jsClick(`.cal-step[aria-label="Next month"]`)
+	c.wait(800 * time.Millisecond)
+
+	after := c.eval(`document.getElementById('cal-month').value`)
+	c.expect("calendar next month", before != after, before+" -> "+after)
+}

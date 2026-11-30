@@ -1,0 +1,100 @@
+package web
+
+// page is the HTML shell every page shares. The theme script runs before the
+// first paint, so it is not deferred.
+templ page(title, description, base string) {
+	<!DOCTYPE html>
+	<html lang="en">
+		<head>
+			<meta charset="utf-8"/>
+			<meta name="viewport" content="width=device-width, initial-scale=1"/>
+			<title>{ title }</title>
+			<meta name="description" content={ description }/>
+			<meta property="og:type" content="website"/>
+			<meta property="og:title" content={ title }/>
+			<meta property="og:description" content={ description }/>
+			<meta property="og:site_name" content="keyforge.cards"/>
+			<meta property="og:image" content={ base + "/static/img/og.jpg" }/>
+			<meta property="og:image:type" content="image/jpeg"/>
+			<meta property="og:image:width" content="1200"/>
+			<meta property="og:image:height" content="630"/>
+			<meta name="twitter:card" content="summary_large_image"/>
+			<meta name="theme-color" content="#1a0f20"/>
+			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
+			<script src={ Asset("js/theme.js") }></script>
+			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
+			<link rel="stylesheet" href={ Asset("css/app.css") }/>
+			<script src={ Asset("js/chains.js") }></script>
+			<script type="module" src={ Asset("js/datastar.js") }></script>
+		</head>
+		{ children... }
+	</html>
+}
+
+// header is the top bar: the way back to keyforge.cards, the site name and
+// the actions.
+templ header(feedback bool) {
+	<header class="top">
+		<div class="brand">
+			<a class="home" href="https://keyforge.cards" title="keyforge.cards">
+				<img src="/favicon.svg" alt="keyforge.cards" width="28" height="28"/>
+			</a>
+			<a class="name" href="/">KeyForge Chains</a>
+		</div>
+		<nav class="actions">
+			<form method="post" action="/random">
+				<button type="submit" title="Make a random puzzle">
+					@randomIcon()
+					<span class="label">Random</span>
+				</button>
+			</form>
+			<button type="button" id="help-open" title="How to play" aria-label="How to play">
+				<span class="mark">?</span>
+			</button>
+			if feedback {
+				<button type="button" id="feedback-open" title="Send feedback" aria-label="Send feedback">
+					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+						<path d="M4 5h16v11H9l-5 4z"></path>
+					</svg>
+				</button>
+			}
+		</nav>
+	</header>
+}
+
+// footer is the site footer with the theme picker.
+templ footer() {
+	<footer class="site">
+		<p>
+			<a href="https://keyforge.cards">keyforge.cards</a>
+			<span>·</span>
+			<a href="https://github.com/dmikalova/keyforge-chains">Source</a>
+			<label class="theme-picker">Theme <select data-theme-picker aria-label="Theme"></select></label>
+		</p>
+		<p class="fine">Unofficial fan site. KeyForge, its card text and its card images are the property of Ghost Galaxy.</p>
+	</footer>
+}
+
+// randomIcon is two crossing arrows, as in the card gallery.
+templ randomIcon() {
+	<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+		<path d="M3 6h3.5c3 0 4 4 5.5 6s2.5 6 5.5 6H21"></path>
+		<path d="M3 18h3.5c1.5 0 2.5-1 3.3-2.3"></path>
+		<path d="M14.2 8.3C15 7 16 6 17.5 6H21"></path>
+		<path d="M18 3l3 3-3 3M18 15l3 3-3 3"></path>
+	</svg>
+}
+
+templ calendarIcon() {
+	<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+		<rect x="3" y="4" width="18" height="18" rx="2"></rect>
+		<path d="M16 2v4M8 2v4M3 10h18"></path>
+	</svg>
+}
+
+templ closeIcon() {
+	<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+		<path d="M6 6l12 12M18 6L6 18"></path>
+	</svg>
+}

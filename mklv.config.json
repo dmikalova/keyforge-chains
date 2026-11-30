@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dmikalova/project-standards/main/schema/mklv.config.schema.json",
+  "name": "keyforge-chains",
+  "entrypoint": "cmd/keyforge-chains/main.go",
+  "kind": "cloudrun",
+  "ignore": {
+    "git": ["/bin/", "/build/", "coverage.*", "/keyforge-chains"]
+  }
+}
