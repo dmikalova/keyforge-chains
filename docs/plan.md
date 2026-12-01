@@ -60,8 +60,9 @@ This rule is the core of the generator.
   all 4 cards.
 - A candidate puzzle is good only if there is exactly one way to split its 16
   cards into 4 valid groups.
-- Each answer category can match at most 6 of the 16 cards: the 4 answers and
-  up to 2 red herrings.
+- A puzzle has at most 1 red herring: over all 4 answer categories, at most
+  1 card matches an answer outside its own group. So an answer category
+  matches 4 or 5 of the 16 cards (`MaxMatch`, `MaxHerrings`).
 - The solver in `internal/solver` counts the splits. It lists every valid
   group of 4, then counts the exact covers with a search that always takes the
   lowest free card first. There are 2,627,625 ways to split 16 cards into 4
@@ -165,7 +166,7 @@ The user was asleep. These decisions were made without a question.
 6. **Maverick is not a category.** Only 2 cards have a maverick printing.
    The "special" family has only "Anomaly".
 7. **Robot names are in the number category too.** A robot name has digits.
-   So a puzzle with a robot group and a number group fails the cap of 6, and
+   So a puzzle with a robot group and a number group fails the herring limit, and
    the generator rejects it.
 8. **Word matching uses folded words.** The title is split on every
    character that is not a letter or a digit. Æ becomes "ae". A word also
@@ -182,7 +183,9 @@ The user was asleep. These decisions were made without a question.
     Creature" and "Ability: Play". A broad category still counts for
     uniqueness. It does not count as a near miss, and it does not lower the
     score of a group that it also covers.
-14. **The score.** Each red herring adds 3. Each near miss adds 1, up to 8.
+14. **The score.** A card that matches one half of a compound answer adds 4,
+    up to 2 cards. Each other near miss adds 1, up to 8. Red herrings add
+    nothing: a puzzle has at most 1 (see "Revisions").
     A group that a category of an easier tier also covers loses 6, because
     the group is then easier than its color. A robot group is always a number
     group, so that cover does not count.
@@ -224,6 +227,58 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## Revisions (2026-12-01, second batch)
+
+- **Big categories are answers again.** A category with more than 400 cards,
+  such as "Rules Text: Destroy" (534), can be an answer. `broadSize` only
+  changes the score.
+- **Printed in <set>** (very hard): the card has any printing in the set,
+  reprints included, so the Vault Masters sets count. It never shares a
+  puzzle with "First set" or "Printed in 7+ sets". The 4 answer cards of the
+  group show their printing from that set, so the set symbol is a small
+  hint. The generator prefers a printing with an image that is not an
+  anomaly or a maverick render, then one with the artist and rarity of the
+  default printing. The other cards keep their default printing. The puzzle
+  stores the printing that it shows. A reprint can have another rarity than
+  the default printing; the catalog keeps the default printing's facts.
+- **Compound categories** (medium), each the cards in two categories:
+  - House and type: "Logos creatures" (61 categories).
+  - House and trait: "Sanctum Humans" (120). A pair is never an answer when
+    90% or more of the trait's cards are in the house, such as "Brobnar
+    Giants".
+  - Type and keyword: "Creatures with Taunt" (40). A pair needs 10 cards to
+    be an answer.
+
+  A compound never shares a puzzle with a group of either parent family.
+  A group that a parent covers is not "easier than its tier" for the score.
+- **Near misses for a compound answer.** The generator puts 1 or 2 cards in
+  other groups that match exactly one half: for "Logos creatures", a Logos
+  action or a Brobnar creature. They are not red herrings. Each adds 4 to
+  the score, up to 2.
+- **At most 1 red herring a puzzle.** Over the 4 answer categories, at most 1
+  card matches an answer outside its own group. The generator plants that
+  card on purpose in at most 1 group, and its other picks leave out cards of
+  the other answers.
+- **No simple near misses** (power plus or minus 1, art studios).
+- **Labels keep their casing** for now.
+
+On 320 sample puzzles: a compound group is in 19.1% of puzzles. A puzzle has
+0.13 red herrings and 0.66 compound near misses on average (3.5 in a puzzle
+with a compound group). A search takes about 6,300 attempts, about 70 ms.
+
+Family frequency over 1,000 days with the cooldown:
+
+- Easy: titleword 18.9%, firstletter 18.7%, house 18.1%, type 16.5%, armor
+  14.2%, power 13.6%.
+- Medium: ability 13.4%, enhance 12.2%, rulesterm 12.2%, keyword 12.2%,
+  aember 11.3%, trait 10.6%, typekeyword 8.5%, housetrait 7.4%, housetype
+  6.9%, powershape 5.3%.
+- Hard: set 27.8%, rarity 23.1%, special 12.0%, animal 7.2%, bodypart 6.6%,
+  number 6.0%, weapon 5.4%, color 5.3%, rank 3.9%, anomaly 2.7%.
+- Very hard: artist 15.2%, connected 13.9%, printedin 11.8%, mentions 8.4%,
+  flavorspeaker 8.4%, reprinted 7.1%, alliteration 7.1%, pun 6.8%, idiom
+  6.7%, housetitle 5.5%, robot 3.8%, reprintedanomaly 3.7%, character 1.6%.
+
 ## New families and the family spread (2026-12-01)
 
 The counts are categories with 4 or more cards on dataset 21f1de76bec9.
@@ -233,7 +288,7 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
 | Starts with (first letter)     | Easy      | 26 (answers need 10+ cards: 22)              |
 | Power, Armor (exact)           | Easy      | moved from medium                            |
 | Enhance icon                   | Medium    | 5 (Æmber 24, Capture 40, Damage 35, …)       |
-| Rules text                     | Medium    | 22 (Destroy and Discard are uniqueness only) |
+| Rules text                     | Medium    | 22                                           |
 | Power shape                    | Medium    | 2 (Big creatures 8+: 80, Power = armor: 12)  |
 | Special card kind              | Hard      | 5 (Token 58, Evil twin 49, Skybeast 23, …)   |
 | Rank or honorific              | Hard      | 1 (48 cards)                                 |
@@ -245,9 +300,8 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
 | Connected cards                | Very hard | 11                                           |
 | Character in the art           | Very hard | 1 (Opie, 4)                                  |
 
-- **All families count for uniqueness.** In the new families, a category with
-  more than 400 cards is never an answer (`category.Answerable`). The older
-  families keep their rules.
+- **All families count for uniqueness.** A category of any size can be an
+  answer (see "Revisions").
 - **Rules text** matches the card text without its reminder text, with word
   boundaries: "ready" does not match "already", "archive" matches
   "archives", "stun" matches "stunned", and "neighbor" matches
@@ -283,7 +337,7 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
   printing, so the board never shows the lightning border. The art is the
   same: Opie is in both printings of Timequake.
 - "Anomaly" is now the 7 cards that exist only as anomalies. 7 cards are
-  enough for a group with up to 2 red herrings.
+  enough for a group with its red herring.
 - "First set" is still the oldest set of the card overall, so Orb of Wonder
   is "First Set: World's Collide". The zoom shows the first set when it is not
   the set on the card.

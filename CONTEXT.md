@@ -44,7 +44,8 @@ split.
 ## Red herring
 
 A card of one group that also matches the answer category of another group.
-An answer category matches at most 6 of the 16 cards.
+A puzzle has at most 1 red herring over all its answers, so an answer
+category matches 4 or 5 of the 16 cards.
 
 ## Entry
 
