@@ -62,7 +62,24 @@ func bleedTier(c category.Category) (category.Tier, bool) {
 		return category.Medium, n < rareLetter
 	case category.TitleWord:
 		return category.Medium, n <= rareTitleWord
+	case category.HasFlavor:
+		return category.Medium, true
 	}
 
 	return 0, false
+}
+
+// familyDamp multiplies the weight of a family, in its home tier and when it
+// bleeds. A family not in the map has 1.
+var familyDamp = map[category.Family]float64{
+	category.HasFlavor: 0.25,
+}
+
+// damp returns the weight multiplier of a family.
+func damp(f category.Family) float64 {
+	if d, ok := familyDamp[f]; ok {
+		return d
+	}
+
+	return 1
 }

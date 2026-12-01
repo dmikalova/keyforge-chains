@@ -105,6 +105,7 @@ const (
 	HouseType        Family = "housetype"
 	HouseTrait       Family = "housetrait"
 	TypeKeyword      Family = "typekeyword"
+	HasFlavor        Family = "hasflavor"
 	FirstLetter      Family = "firstletter"
 )
 
@@ -123,6 +124,7 @@ var Families = []FamilyInfo{
 	{FirstLetter, Easy},
 	{Power, Easy},
 	{Armor, Easy},
+	{HasFlavor, Easy},
 	{Trait, Medium},
 	{Keyword, Medium},
 	{Ability, Medium},
@@ -440,6 +442,10 @@ func (c *Catalog) facts(e Entry, shared map[string]string) []fact {
 
 	if r := e.Print.Rarity; r != "" && r != "Anomaly" && r != "Token Creature" {
 		add(Rarity, strings.ToLower(r), r)
+	}
+
+	if strings.TrimSpace(e.Print.Flavor) != "" {
+		add(HasFlavor, "", "")
 	}
 
 	if e.Print.Anomaly {

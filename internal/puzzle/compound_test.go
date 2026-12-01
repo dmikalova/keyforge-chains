@@ -45,6 +45,8 @@ func TestConflicts(t *testing.T) {
 		{category.PrintedIn, []category.Family{category.FirstSet}, true},
 		{category.Reprinted, []category.Family{category.PrintedIn}, true},
 		{category.PowerShape, []category.Family{category.Armor}, true},
+		{category.HasFlavor, []category.Family{category.FlavorSpeaker}, true},
+		{category.FlavorSpeaker, []category.Family{category.HasFlavor}, true},
 	}
 
 	for _, tt := range tests {
@@ -55,7 +57,7 @@ func TestConflicts(t *testing.T) {
 }
 
 func TestPrintedInBlocks(t *testing.T) {
-	for _, f := range []category.Family{category.Rarity, category.Artist, category.FirstSet, category.Reprinted} {
+	for _, f := range []category.Family{category.Rarity, category.Artist, category.FirstSet, category.Reprinted, category.HasFlavor} {
 		if !conflicts(category.PrintedIn, []category.Family{f}) ||
 			!conflicts(f, []category.Family{category.PrintedIn}) {
 			t.Errorf("Printed in and %s can share a puzzle", f)

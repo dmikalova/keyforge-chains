@@ -285,6 +285,38 @@ On 1,000 days with the cooldown, no family is above 18.5% of a tier, and
   5.7%, reprinted 5.6%, reprintedanomaly 5.0%, robot 4.8%, rarity 3.9%,
   character 2.2%, rank 1.4%.
 
+### Has flavor text
+
+- "Has flavor text" (easy, can bleed into medium) is the cards whose shown
+  printing has flavor text. The catalog keeps one set of facts for a card, so
+  the facts cannot follow a "Printed in" reprint. So "Has flavor text" never
+  shares a puzzle with "Printed in". It also never shares one with "Flavor
+  quote with a speaker".
+- About 40% of the cards have flavor text. `familyDamp` in
+  `internal/puzzle/bleed.go` multiplies its weight by 0.25, so it is rare:
+  3.8% of easy groups and 0.7% of medium groups over 1,000 days.
+- The category is big, so it adds many valid groups of 4 to every board, and
+  more candidates have a second split. A puzzle now takes about 190 ms on a
+  laptop, against about 80 ms before. Only the first view of a day and a new
+  random puzzle pay it.
+
+Family frequency over 1,000 days with the cooldown, with "Has flavor text":
+
+- Easy: firstletter 19.7%, titleword 18.7%, house 17.5%, type 16.8%, power
+  12.2%, armor 11.3%, hasflavor 3.8%.
+- Medium: keyword 13.5%, enhance 12.9%, rulesterm 12.4%, ability 11.9%,
+  aember 9.4%, trait 9.3%, housetype 7.2%, typekeyword 6.6%, housetrait
+  6.4%, powershape 4.4%, firstletter 2.7%, titleword 2.6%, hasflavor 0.7%.
+- Hard: set 15.0%, rarity 12.7%, rulesterm 7.4%, special 7.0%, keyword
+  6.6%, enhance 6.3%, printedin 6.0%, number 4.9%, weapon 4.8%, trait 4.8%,
+  bodypart 4.7%, animal 4.5%, anomaly 4.2%, housetrait 3.7%, color 3.5%,
+  connected 2.0%, rank 1.9%.
+- Very hard: artist 15.8%, printedin 10.6%, connected 10.6%, mentions 7.9%,
+  alliteration 7.6%, pun 6.8%, housetitle 6.7%, idiom 6.0%, reprintedanomaly
+  5.8%, reprinted 5.2%, flavorspeaker 4.8%, rarity 4.2%, robot 4.2%,
+  character 2.4%, rank 1.4%.
+- Bled-in groups: 12.1%.
+
 ## Revisions (2026-12-01, second batch)
 
 - **Big categories are answers again.** A category with more than 400 cards,

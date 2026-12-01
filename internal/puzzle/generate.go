@@ -91,7 +91,7 @@ func NewGenerator(cat *category.Catalog) *Generator {
 		g.families[fi.Tier] = append(g.families[fi.Tier], familyChoice{
 			family: fi.Family,
 			cats:   cats,
-			weight: g.variety(cats),
+			weight: damp(fi.Family) * g.variety(cats),
 			single: len(cats) == 1,
 		})
 
@@ -109,7 +109,7 @@ func NewGenerator(cat *category.Catalog) *Generator {
 			g.families[t] = append(g.families[t], familyChoice{
 				family: fi.Family,
 				cats:   bc,
-				weight: bleedWeight * g.variety(bc),
+				weight: damp(fi.Family) * bleedWeight * g.variety(bc),
 				single: len(cats) == 1,
 				bled:   true,
 			})
@@ -330,21 +330,29 @@ func (g *Generator) pickFamilies(rng *rand.Rand, opts Options) [Groups][]int {
 // in" and "First set" or "Printed in 7+ sets"; and a compound and either of
 // its parent families.
 var blocked = map[category.Family][]category.Family{
-	category.PowerShape:  {category.Power, category.Armor},
-	category.Power:       {category.PowerShape},
-	category.Armor:       {category.PowerShape},
-	category.PrintedIn:   {category.FirstSet, category.Reprinted, category.Rarity, category.Artist},
-	category.FirstSet:    {category.PrintedIn},
-	category.Rarity:      {category.PrintedIn},
-	category.Artist:      {category.PrintedIn},
-	category.Reprinted:   {category.PrintedIn},
-	category.HouseType:   {category.House, category.Type},
-	category.HouseTrait:  {category.House, category.Trait},
-	category.TypeKeyword: {category.Type, category.Keyword},
-	category.House:       {category.HouseType, category.HouseTrait},
-	category.Type:        {category.HouseType, category.TypeKeyword},
-	category.Trait:       {category.HouseTrait},
-	category.Keyword:     {category.TypeKeyword},
+	category.PowerShape: {category.Power, category.Armor},
+	category.Power:      {category.PowerShape},
+	category.Armor:      {category.PowerShape},
+	category.PrintedIn: {
+		category.FirstSet,
+		category.Reprinted,
+		category.Rarity,
+		category.Artist,
+		category.HasFlavor,
+	},
+	category.FirstSet:      {category.PrintedIn},
+	category.Rarity:        {category.PrintedIn},
+	category.Artist:        {category.PrintedIn},
+	category.HasFlavor:     {category.PrintedIn, category.FlavorSpeaker},
+	category.FlavorSpeaker: {category.HasFlavor},
+	category.Reprinted:     {category.PrintedIn},
+	category.HouseType:     {category.House, category.Type},
+	category.HouseTrait:    {category.House, category.Trait},
+	category.TypeKeyword:   {category.Type, category.Keyword},
+	category.House:         {category.HouseType, category.HouseTrait},
+	category.Type:          {category.HouseType, category.TypeKeyword},
+	category.Trait:         {category.HouseTrait},
+	category.Keyword:       {category.TypeKeyword},
 }
 
 // conflicts reports whether a family is blocked by a chosen family.
@@ -767,6 +775,7 @@ var fixedLabels = map[category.Family]string{
 	category.Robot:            "Leetspeak name",
 	category.Idiom:            "Idiom or common phrase",
 	category.Pun:              "Pun title",
+	category.HasFlavor:        "Has flavor text",
 	category.Mentions:         "Names another card",
 	category.Rank:             "Title has a rank or honorific",
 	category.HouseTitle:       "Title names a house",

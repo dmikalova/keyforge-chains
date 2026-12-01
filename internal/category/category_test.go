@@ -516,6 +516,7 @@ func TestNewFamiliesOnRealCards(t *testing.T) {
 		{"anomaly", []string{"Ghostform"}, []string{"Orb of Wonder", "Anger"}},
 		{"flavorspeaker", []string{"Anger"}, []string{"Troll", "Smaaash"}},
 		{"mentions", []string{"Anger"}, []string{"Troll", "Smaaash"}},
+		{"hasflavor", []string{"Anger", "Troll", "Smaaash"}, []string{"Boss Zarek", "Ghostform"}},
 		{"enhance:capture", []string{"Boss Zarek"}, []string{"Archlegate Valeria", "Troll"}},
 		{"special:gigantic", []string{"Gigantor"}, []string{"Armadrone", "Troll"}},
 		{"special:eviltwin", []string{"Armadrone"}, []string{"Gigantor", "Troll"}},

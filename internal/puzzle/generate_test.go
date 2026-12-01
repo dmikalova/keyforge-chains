@@ -174,6 +174,7 @@ func TestLabel(t *testing.T) {
 		{cat(category.FirstLetter, "S"), nil, `Starts with "S"`},
 		{cat(category.Power, "3"), nil, "Power 3"},
 		{cat(category.Armor, "2"), nil, "Armor 2"},
+		{cat(category.HasFlavor, ""), nil, "Has flavor text"},
 		{cat(category.Trait, "AI"), nil, "Trait: AI"},
 		{cat(category.Trait, "[REDACTED]"), nil, "Trait: [REDACTED]"},
 		{cat(category.Keyword, "Splash-attack"), nil, "Keyword: Splash-attack"},
