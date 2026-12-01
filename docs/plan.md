@@ -224,6 +224,33 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## Guess history
+
+- Under the board, the page lists the guesses of the player, oldest first.
+  Each row has the 4 cards as small images and a result: "One away",
+  "Wrong", or "Solved" on the color of the group.
+- A right guess shows its color but not its label. The solved row above
+  already shows the label.
+- A wrong guess never shows which card was the odd one out.
+- The server builds the history from the guesses that it replays, so the
+  history comes back after a reload and shows on a finished game.
+- The rows use small card images, not title chips. At 390px, 4 images of
+  2.6rem and the result fit on one line, and the images match the cards on
+  the board. A tap on an image opens its zoom.
+- The help says: "One away" means 3 of your 4 cards are in the same group.
+
+## Hover zoom after a guess
+
+- The listeners were always on `document`, so a guess patch did not remove
+  them. The cause was the lookup of the card: a card in a solved row had no
+  `data-pos`, so the hover found no zoom. A hover that started on a board
+  card that a patch then replaced also measured a removed node.
+- Every card button (board, solved row, history) now has `data-pos`. The
+  peek finds the card by its position, and finds the board card again if a
+  patch replaced it.
+- `mage ui:check` checks the hover, the long press and the i button at the
+  start, after a wrong guess, after a right guess, and on a solved row.
+
 ## Link preview
 
 - `/og/d/YYYY-MM-DD.png` and `/og/p/<id>.png` render a 1200x630 PNG: 3

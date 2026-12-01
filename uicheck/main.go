@@ -256,8 +256,7 @@ func (c *checker) win(day string) {
 	)
 	c.noSideScroll("start")
 	c.shot("start")
-	c.peek()
-	c.longPress()
+	c.cardViews(".grid .tile", "at the start")
 
 	a := c.answer(day)
 
@@ -265,11 +264,17 @@ func (c *checker) win(day string) {
 	c.guess([]int{g0[0], g0[1], g0[2], g1[0]})
 	c.expect("one away", strings.Contains(c.text(".toast"), "One away"), c.text(".toast"))
 	c.shot("one-away")
+	c.cardViews(".grid .tile", "after a wrong guess")
 
 	for gi := range a.Groups {
 		c.guess(a.Groups[gi].Cards)
 		rows := c.count("#game .row")
 		c.expect(fmt.Sprintf("group %d solved", gi), rows == gi+1, strconv.Itoa(rows)+" rows")
+
+		if gi == 0 {
+			c.cardViews(".grid .tile", "after a right guess")
+			c.cardViews("#game .row .row-card", "on a solved row")
+		}
 
 		if gi == 1 {
 			c.noSideScroll("mid-game")
@@ -282,6 +287,7 @@ func (c *checker) win(day string) {
 	c.expect("share grid", strings.Contains(share, "KeyForge Chains #1 (2018-11-15)") &&
 		strings.Count(share, "\n") == 6, share)
 	c.expect("stats", c.count(".stats div") == 4, c.text(".stats"))
+	c.history(a)
 	c.noSideScroll("won")
 	c.shot("won")
 }
@@ -425,13 +431,15 @@ func (c *checker) live(day string) {
 }
 
 // peek hovers a card on a desk and checks that the peek of its zoom shows.
-func (c *checker) peek() {
+func (c *checker) peek(sel, when string) {
 	if c.w.mobile {
 		return
 	}
 
 	xy := c.eval(
-		`(() => { const r = document.querySelector('.grid .tile').getBoundingClientRect(); ` +
+		`(() => { const r = document.querySelector(` + strconv.Quote(
+			sel,
+		) + `).getBoundingClientRect(); ` +
 			`return (r.x + r.width / 2) + ',' + (r.y + r.height / 2) })()`,
 	)
 
@@ -447,20 +455,20 @@ func (c *checker) peek() {
 
 	shown := c.eval(`(() => { const p = document.getElementById('peek'); ` +
 		`return p && !p.hidden ? p.querySelector('h2')?.innerText ?? 'empty' : 'hidden' })()`)
-	c.expect("hover shows a peek", shown != "hidden" && shown != "empty", shown)
+	c.expect("hover shows a peek "+when, shown != "hidden" && shown != "empty", shown)
 	// No screenshot: a screenshot fires the events that hide the peek.
 
 	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, 1, 1)))
 	c.wait(300 * time.Millisecond)
 
 	hidden := c.eval(`String(document.getElementById('peek')?.hidden)`)
-	c.expect("the peek hides", hidden == "true", hidden)
+	c.expect("the peek hides "+when, hidden == "true", hidden)
 }
 
 // longPress holds a card on a phone. The zoom must open, the card must not
 // be selected, and the phone's own image menu must be off: no drag, no text
 // selection, and a context menu event that the page cancels.
-func (c *checker) longPress() {
+func (c *checker) longPress(sel, when string) {
 	if !c.w.mobile {
 		return
 	}
@@ -468,7 +476,9 @@ func (c *checker) longPress() {
 	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(true).WithMaxTouchPoints(5)))
 
 	xy := c.eval(
-		`(() => { const r = document.querySelector('.grid .tile').getBoundingClientRect(); ` +
+		`(() => { const r = document.querySelector(` + strconv.Quote(
+			sel,
+		) + `).getBoundingClientRect(); ` +
 			`return (r.x + r.width / 2) + ',' + (r.y + r.height / 2) })()`,
 	)
 
@@ -479,6 +489,8 @@ func (c *checker) longPress() {
 		return
 	}
 
+	before := c.count(".tile.selected")
+
 	pt := []*input.TouchPoint{{X: x, Y: y}}
 	c.must(chromedp.Run(c.ctx, input.DispatchTouchEvent(input.TouchStart, pt)))
 	c.wait(800 * time.Millisecond)
@@ -486,10 +498,11 @@ func (c *checker) longPress() {
 	c.wait(400 * time.Millisecond)
 
 	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
-	c.expect("long press opens the zoom", open == "true", open)
+	c.expect("long press opens the zoom "+when, open == "true", open)
 
-	sel := c.count(".tile.selected")
-	c.expect("long press does not select the card", sel == 0, strconv.Itoa(sel))
+	picked := c.count(".tile.selected")
+	c.expect("long press does not change the selection "+when, picked == before,
+		strconv.Itoa(before)+" -> "+strconv.Itoa(picked))
 
 	// Each card image must turn off the native image menu.
 	got := c.eval(`(() => {
@@ -506,9 +519,75 @@ func (c *checker) longPress() {
 		}
 		return out.join('; ') || 'ok';
 	})()`)
-	c.expect("no native image menu on a long press", got == "ok", got)
-	c.shot("long-press")
+	c.expect("no native image menu on a long press "+when, got == "ok", got)
+	c.shot("long-press-" + strings.ReplaceAll(when, " ", "-"))
 
 	c.jsClick("dialog.zoom[open] [data-close]")
 	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(false)))
+}
+
+// cardViews checks every way to open a card's details on the first card
+// that matches sel: the hover peek on a desk, the long press on a phone, and
+// the i button (or a tap on a solved row's card).
+func (c *checker) cardViews(sel, when string) {
+	c.peek(sel, when)
+	c.longPress(sel, when)
+
+	button := sel + " .info"
+	if strings.Contains(sel, "row-card") {
+		button = sel
+	}
+
+	before := c.count(".tile.selected")
+
+	c.jsClick(button)
+	c.wait(300 * time.Millisecond)
+
+	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	c.expect("the i button opens the zoom "+when, open == "true", open)
+
+	if open == "true" {
+		c.jsClick("dialog.zoom[open] [data-close]")
+	}
+
+	after := c.count(".tile.selected")
+	c.expect("opening the zoom changes no selection "+when, after == before,
+		strconv.Itoa(before)+" -> "+strconv.Itoa(after))
+}
+
+// history checks the guess history after the won game: one "One away" row
+// and 4 right rows, no group label, and no mark on the odd card.
+func (c *checker) history(a content) {
+	n := c.count(".history li")
+	c.expect("history has every guess", n == 5, strconv.Itoa(n))
+
+	first := c.eval(`(() => { const li = document.querySelector('.history li'); ` +
+		`return li.className + ' | ' + li.querySelector('.guess-tag').innerText + ' | ' + li.querySelectorAll('img').length })()`)
+	c.expect(
+		"history starts with the one-away guess",
+		strings.Contains(first, "one-away") && strings.Contains(first, "One away") &&
+			strings.HasSuffix(first, "| 4"),
+		first,
+	)
+
+	bg := c.eval(
+		`getComputedStyle(document.querySelector('.history li.correct')).backgroundColor + ' vs ' + ` +
+			`getComputedStyle(document.querySelector('.history li.one-away')).backgroundColor`,
+	)
+	parts := strings.Split(bg, " vs ")
+	c.expect("a right guess has its group color", len(parts) == 2 && parts[0] != parts[1], bg)
+
+	right := c.count(".history li.correct")
+	c.expect("history colors the right guesses", right == 4, strconv.Itoa(right))
+
+	text := c.text(".history")
+	for _, g := range a.Groups {
+		if strings.Contains(text, g.Label) {
+			c.fail("history shows a label", g.Label)
+		}
+	}
+
+	marks := c.count(".history .odd, .history [data-odd]")
+	c.expect("history marks no odd card", marks == 0, strconv.Itoa(marks))
+	c.noSideScroll("history")
 }

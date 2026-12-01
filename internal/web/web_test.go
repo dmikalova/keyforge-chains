@@ -141,3 +141,46 @@ func TestCalendar(t *testing.T) {
 		t.Errorf("CalendarURL = %q", got)
 	}
 }
+
+func TestHistory(t *testing.T) {
+	p := testPuzzle()
+
+	var cards [puzzle.Size]CardView
+	for i, c := range &p.Cards {
+		cards[i] = NewCardView(i, c)
+	}
+
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {2, 1, 0, 3}})
+	v := NewGameView(p, &cards, &s, nil, nil)
+
+	want := []struct{ result, tag, color string }{
+		{"one-away", "One away", ""},
+		{"wrong", "Wrong", ""},
+		{"correct", "Solved", "yellow"},
+	}
+
+	if len(v.History) != len(want) {
+		t.Fatalf("History = %+v", v.History)
+	}
+
+	for i, w := range want {
+		h := v.History[i]
+		if h.Result != w.result || h.Tag != w.tag || h.Color != w.color || len(h.Cards) != 4 {
+			t.Errorf("guess %d = %s %q %q %d cards", i, h.Result, h.Tag, h.Color, len(h.Cards))
+		}
+	}
+
+	var b bytes.Buffer
+	if err := Game(v).Render(context.Background(), &b); err != nil {
+		t.Fatal(err)
+	}
+
+	html := b.String()
+	_, hist, ok := strings.Cut(html, `class="history"`)
+	if !ok {
+		t.Fatal("the game has no history")
+	}
+	if strings.Contains(hist, "Group 0") {
+		t.Error("the history shows a label")
+	}
+}

@@ -145,6 +145,32 @@ templ Game(g GameView) {
 				<button type="button" class="primary" data-indicator:_busy data-attr:disabled="$pick.length !== 4 || $_busy" data-on:click="@post('/guess')">Submit</button>
 			</div>
 		}
+		if len(g.History) > 0 {
+			@historyList(g.History)
+		}
+	</section>
+}
+
+// historyList shows the guesses, oldest first. It shows only what the
+// player already learned: a right guess has its group color, a wrong guess
+// has "One away" or "Wrong", and no guess shows its odd card.
+templ historyList(h []GuessView) {
+	<section class="history" aria-label="Your guesses">
+		<h2>Your guesses</h2>
+		<ol>
+			for _, gv := range h {
+				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != "") }>
+					<span class="guess-cards">
+						for _, c := range gv.Cards {
+							<button type="button" class="hist-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } title={ c.Title } aria-label={ "Card details: " + c.Title }>
+								<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
+							</button>
+						}
+					</span>
+					<span class="guess-tag">{ gv.Tag }</span>
+				</li>
+			}
+		</ol>
 	</section>
 }
 
@@ -154,7 +180,7 @@ templ row(r RowView) {
 		<ul class="row-cards">
 			for _, c := range r.Cards {
 				<li>
-					<button type="button" class="row-card" data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title }>
+					<button type="button" class="row-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title }>
 						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
 						<span class="cap">{ c.Title }</span>
 					</button>
@@ -265,6 +291,7 @@ templ helpDialog() {
 			<ul>
 				<li>Find 4 groups of 4 cards. Each group shares one thing, such as a house, a power, an artist or a word in the title.</li>
 				<li>Tap 4 cards, then tap Submit. You can make 4 mistakes.</li>
+				<li><strong>One away</strong> means 3 of your 4 cards are in the same group.</li>
 				<li>Each puzzle has exactly one answer. Some cards fit more than one group, so watch for red herrings!</li>
 				<li>Long-press a card, hover over it, or tap its i button to see the card.</li>
 				<li>Groups go from easy to very hard:</li>

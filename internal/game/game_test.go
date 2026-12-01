@@ -109,3 +109,19 @@ func TestRemaining(t *testing.T) {
 		}
 	}
 }
+
+func TestResults(t *testing.T) {
+	c := content()
+	s := Replay(c, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {0, 4, 8, 12}, {3, 2, 1, 0}, {0, 1, 2}})
+
+	want := []Result{OneAway, Wrong, Correct}
+	if len(s.Results) != len(want) || len(s.Results) != len(s.Guesses) {
+		t.Fatalf("Results = %v, Guesses = %v", s.Results, s.Guesses)
+	}
+
+	for i := range want {
+		if s.Results[i] != want[i] {
+			t.Errorf("Results = %v, want %v", s.Results, want)
+		}
+	}
+}

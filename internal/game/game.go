@@ -45,6 +45,9 @@ type State struct {
 	Solved []int
 	// Guesses are the accepted guesses in order: right and wrong.
 	Guesses []Guess
+	// Results are the result of each accepted guess: Correct, Wrong or
+	// OneAway.
+	Results []Result
 	// Mistakes counts the wrong guesses.
 	Mistakes int
 	// Last is the result of the last guess.
@@ -105,6 +108,7 @@ func (s *State) Apply(c *puzzle.Content, cards []int) {
 		case 4:
 			s.Solved = append(s.Solved, gi)
 			s.Last = Correct
+			s.Results = append(s.Results, Correct)
 
 			return
 		case 3:
@@ -112,6 +116,7 @@ func (s *State) Apply(c *puzzle.Content, cards []int) {
 		}
 	}
 
+	s.Results = append(s.Results, s.Last)
 	s.Mistakes++
 }
 

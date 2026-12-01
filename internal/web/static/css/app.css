@@ -926,3 +926,104 @@ body:not(:has(#game[data-over])) .gallery-link {
   -webkit-user-select: none;
   user-select: none;
 }
+
+/* The guess history: one row of 4 small cards and a result for each guess,
+   oldest first. */
+.history {
+  margin-top: 1rem;
+}
+
+.history h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: 0.4rem;
+}
+
+.history ol {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.guess {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 4px 8px 4px 4px;
+  border-radius: var(--radius);
+  background: var(--card);
+}
+
+.guess.correct {
+  color: var(--on-tier);
+}
+
+.guess-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 2.6rem);
+  gap: 4px;
+  flex: none;
+}
+
+.hist-card {
+  display: block;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.hist-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 300 / 420;
+  border-radius: 4.5% / 3.2%;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.guess-tag {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.guess.one-away .guess-tag {
+  color: var(--tier-yellow);
+}
+
+.guess.wrong .guess-tag {
+  color: var(--muted);
+}
+
+/* A right guess has the color of its group. These rules come after .guess,
+   so they win over its background. */
+.guess.tier-yellow {
+  background: var(--tier-yellow);
+}
+
+.guess.tier-green {
+  background: var(--tier-green);
+}
+
+.guess.tier-blue {
+  background: var(--tier-blue);
+}
+
+.guess.tier-purple {
+  background: var(--tier-purple);
+}

@@ -183,6 +183,47 @@ func PuzzleURL(id string) string {
 // DayURL is the path of a day's puzzle.
 func DayURL(day string) string { return "/d/" + day }
 
+// GuessView is one guess in the history: its 4 cards in position order and
+// its result. A right guess has the color of its group but no label. A
+// wrong guess never says which card was the odd one out.
+type GuessView struct {
+	Cards []CardView
+	// Result is "correct", "one-away" or "wrong".
+	Result string
+	// Tag is the text of the result.
+	Tag string
+	// Color is the tier color of a right guess, or "".
+	Color string
+}
+
+// history returns the guess history of a state.
+func history(p *puzzle.Puzzle, cards *[puzzle.Size]CardView, s *game.State) []GuessView {
+	groupOf := p.GroupOf()
+	out := make([]GuessView, 0, len(s.Guesses))
+
+	for i, g := range s.Guesses {
+		gv := GuessView{Result: "wrong", Tag: "Wrong"}
+
+		if i < len(s.Results) {
+			switch s.Results[i] {
+			case game.Correct:
+				gv.Result, gv.Tag = "correct", "Solved"
+				gv.Color = p.Groups[groupOf[g[0]]].Tier.Color()
+			case game.OneAway:
+				gv.Result, gv.Tag = "one-away", "One away"
+			}
+		}
+
+		for _, pos := range g {
+			gv.Cards = append(gv.Cards, cards[pos])
+		}
+
+		out = append(out, gv)
+	}
+
+	return out
+}
+
 // RowView is a solved or revealed group.
 type RowView struct {
 	Label    string
@@ -206,6 +247,8 @@ type GameView struct {
 	// Grid is the emoji grid of the guesses, as the page shows it.
 	Grid  string
 	Stats *StatsView
+	// History lists the accepted guesses, oldest first.
+	History []GuessView
 }
 
 // NewGameView returns the game view of a state. order is the card order of
@@ -234,6 +277,8 @@ func NewGameView(
 
 		return r
 	}
+
+	v.History = history(p, cards, s)
 
 	for _, g := range s.Solved {
 		v.Rows = append(v.Rows, row(g, false))
