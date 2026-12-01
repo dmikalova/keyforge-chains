@@ -155,7 +155,7 @@
   document.addEventListener("pointerup", cancelPress);
   document.addEventListener("pointercancel", cancelPress);
   document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest(".tile, .row-card, .zoom-image")) {
+    if (e.target.closest(".tile, .row-card, .hist-card, .zoom-image")) {
       e.preventDefault();
     }
   });
@@ -175,7 +175,7 @@
   }
   const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
   document.addEventListener("pointerover", (e) => {
-    const tile = e.target.closest(".tile, .row-card");
+    const tile = e.target.closest(".tile, .row-card, .hist-card");
     if (!tile || !canHover() || e.pointerType !== "mouse") {
       return;
     }
@@ -183,15 +183,21 @@
     hoverTimer = setTimeout(() => showPeek(tile), 600);
   });
   document.addEventListener("pointerout", (e) => {
-    const tile = e.target.closest(".tile, .row-card");
+    const tile = e.target.closest(".tile, .row-card, .hist-card");
     if (tile && !tile.contains(e.relatedTarget)) {
       hidePeek();
     }
   });
-  const showPeek = (tile) => {
-    const pos = tile.dataset.pos ?? tile.closest("[data-pos]")?.dataset.pos ?? tile.dataset.zoom;
+  const showPeek = (hovered) => {
+    let tile = hovered;
+    // The card under the pointer can be a node that a guess patch replaced, so
+    // the peek finds the card again by its position.
+    const pos = tile.closest("[data-pos]")?.dataset.pos;
+    if (!tile.isConnected) {
+      tile = document.querySelector(`.tile[data-pos="${pos}"]`);
+    }
     const card = document.querySelector(`#zoom-${pos} .zoom-card`);
-    if (!card) {
+    if (!card || !tile) {
       return;
     }
     if (!peek.isConnected) {
