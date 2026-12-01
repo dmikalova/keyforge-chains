@@ -140,10 +140,10 @@ func TestLabel(t *testing.T) {
 	}{
 		{category.Category{Family: category.House, Value: "Dis"}, nil, "House: Dis"},
 		{category.Category{Family: category.Power, Value: "3"}, nil, "Power 3"},
-		{category.Category{Family: category.Aember, Value: "1"}, nil, "Æmber bonus 1"},
+		{category.Category{Family: category.Aember, Value: "1"}, nil, "Æmber Bonus 1"},
 		{category.Category{Family: category.Artist, Value: "Fay Wu"}, nil, "Artist: Fay Wu"},
-		{category.Category{Family: category.Color}, nil, "Title has a color"},
-		{category.Category{Family: category.Pun}, nil, "Pun title"},
+		{category.Category{Family: category.Color}, nil, "Title Has A Color"},
+		{category.Category{Family: category.Pun}, nil, "Pun Title"},
 		{
 			category.Category{Family: category.TitleWord, Value: "Blaster"},
 			[]string{"Frane’s Blaster", "Z-Ray Blaster", "Hallowed Blaster", "Gamma Blaster"},
@@ -157,7 +157,33 @@ func TestLabel(t *testing.T) {
 		{
 			category.Category{Family: category.TitleWord, Value: "Imp"},
 			[]string{"Dust Imp", "Imp-losion", "Bronze Key Imp", "Æmber Imp"},
-			`Title has "Imp"`,
+			`Title Has "Imp"`,
+		},
+		{
+			category.Category{Family: category.Artist, Value: "Leandro de la Cruz"},
+			nil,
+			"Artist: Leandro de la Cruz",
+		},
+		{
+			category.Category{Family: category.Artist, Value: "VictorG.Art"},
+			nil,
+			"Artist: VictorG.Art",
+		},
+		{
+			category.Category{Family: category.FirstSet, Value: "Call of the Archons"},
+			nil,
+			"First Set: Call of the Archons",
+		},
+		{category.Category{Family: category.Trait, Value: "AI"}, nil, "Trait: AI"},
+		{
+			category.Category{Family: category.Keyword, Value: "splash-attack"},
+			nil,
+			"Keyword: Splash-attack",
+		},
+		{
+			category.Category{Family: category.TitleWord, Value: "key"},
+			[]string{"Bronze Key", "Silver Key", "Gold Key", "Iron Key"},
+			"___ Key",
 		},
 		{category.Category{Family: "mechanic", Key: "mechanic:x"}, nil, "mechanic:x"},
 	}

@@ -437,39 +437,52 @@ func (g *Generator) copyCard(e int) Card {
 }
 
 // Label returns the label of a group: its category with the group's titles.
+// Each word starts with a capital letter, except in a set name and an artist
+// name, which keep their own case.
 func Label(c category.Category, titles []string) string {
 	switch c.Family {
-	case category.House:
-		return "House: " + c.Value
-	case category.Type:
-		return "Type: " + c.Value
-	case category.TitleWord:
-		return titleWordLabel(c, titles)
-	case category.Trait:
-		return "Trait: " + c.Value
-	case category.Keyword:
-		return "Keyword: " + c.Value
-	case category.Ability:
-		return "Ability: " + c.Value
-	case category.Power:
-		return "Power " + c.Value
-	case category.Armor:
-		return "Armor " + c.Value
-	case category.Aember:
-		return "Æmber bonus " + c.Value
 	case category.FirstSet:
-		return "First set: " + c.Value
-	case category.Rarity:
-		return "Rarity: " + c.Value
+		return "First Set: " + c.Value
 	case category.Artist:
 		return "Artist: " + c.Value
 	}
 
-	if l, ok := fixedLabels[c.Family]; ok {
-		return l
+	if l, ok := label(c, titles); ok {
+		return category.Capitalize(l)
 	}
 
 	return c.Key
+}
+
+// label returns the label of a family before the capitals. ok is false for a
+// family that has no label.
+func label(c category.Category, titles []string) (string, bool) {
+	switch c.Family {
+	case category.House:
+		return "House: " + c.Value, true
+	case category.Type:
+		return "Type: " + c.Value, true
+	case category.TitleWord:
+		return titleWordLabel(c, titles), true
+	case category.Trait:
+		return "Trait: " + c.Value, true
+	case category.Keyword:
+		return "Keyword: " + c.Value, true
+	case category.Ability:
+		return "Ability: " + c.Value, true
+	case category.Power:
+		return "Power " + c.Value, true
+	case category.Armor:
+		return "Armor " + c.Value, true
+	case category.Aember:
+		return "Æmber bonus " + c.Value, true
+	case category.Rarity:
+		return "Rarity: " + c.Value, true
+	}
+
+	l, ok := fixedLabels[c.Family]
+
+	return l, ok
 }
 
 // fixedLabels are the labels of the families with one category.
