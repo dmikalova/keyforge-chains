@@ -9,7 +9,8 @@ Connections. A player sees 16 KeyForge cards and sorts them into 4 groups of
 - Show one shared puzzle each day. A new day starts at 00:00 UTC.
 - Show every past day, back to 2018-11-15 (the KeyForge release). That day is
   puzzle #1.
-- Let a player make a random puzzle that has a shareable URL.
+- Let a player jump to a random day. (Until 2026-12-01, Random made a new
+  puzzle at `/p/<id>`; those puzzles still open.)
 - Check each guess on the server. Do not send the answer to the browser
   before the player finishes.
 - Keep the progress of the player on the device. There are no accounts.
@@ -93,29 +94,30 @@ The generator writes an exact label for each group, for example "Power 3",
 
 - Postgres stores every puzzle: the 16 cards, the 4 groups and the dataset
   version.
-- The first request for a day makes the puzzle for that day. The insert does
-  nothing on conflict, then the app reads the stored row. No cron job is
-  necessary.
-- A random puzzle gets a short ID when someone makes it. Random puzzles stay
-  forever.
-- A rate limit per IP address applies to random puzzles.
+- A scheduler job stores today and the next 5 days ahead (see "Generate
+  ahead"). The first request for an archive day makes the puzzle for that
+  day. The insert does nothing on conflict, then the app reads the stored
+  row.
+- The random puzzles that `/p/<id>` stored before 2026-12-01 stay forever.
+  No new ones are made.
 - The `stats` table keeps totals for each puzzle: plays, solves, mistakes,
   and for each group how often it was solved and in what order.
 
 ## Routes
 
-| Route                 | Purpose                                       |
-| --------------------- | --------------------------------------------- |
-| `GET /`               | The puzzle of today                           |
-| `GET /d/{date}`       | The puzzle of a day, from 2018-11-15 to today |
-| `GET /p/{id}`         | A random puzzle                               |
-| `POST /random`        | Make a random puzzle, then redirect to it     |
-| `POST /guess`         | Check the guesses (Datastar SSE)              |
-| `GET /calendar`       | One month of the day picker (Datastar SSE)    |
-| `GET /og/d/{day}.png` | The link preview image of a day               |
-| `GET /og/p/{id}.png`  | The link preview image of a random puzzle     |
-| `POST /api/feedback`  | Send feedback to Discord                      |
-| `GET /health`         | Liveness, no database                         |
+| Route                   | Purpose                                       |
+| ----------------------- | --------------------------------------------- |
+| `GET /`                 | The puzzle of today                           |
+| `GET /d/{date}`         | The puzzle of a day, from 2018-11-15 to today |
+| `GET /p/{id}`           | A stored random puzzle (no new ones)          |
+| `POST /random`          | Redirect to a random day up to today          |
+| `POST /internal/pregen` | Store today and the next 5 days (scheduler)   |
+| `POST /guess`           | Check the guesses (Datastar SSE)              |
+| `GET /calendar`         | One month of the day picker (Datastar SSE)    |
+| `GET /og/d/{day}.png`   | The link preview image of a day               |
+| `GET /og/p/{id}.png`    | The preview image of a stored random puzzle   |
+| `POST /api/feedback`    | Send feedback to Discord                      |
+| `GET /health`           | Liveness, no database                         |
 
 ## Play
 
@@ -224,8 +226,32 @@ The user was asleep. These decisions were made without a question.
 27. **A wrong guess keeps the selection**, as in Connections. A right guess
     clears it.
 28. **`mage ui:check` reads the answers from the database.** Without `-db`,
-    `uicheck` checks a deployed site: it loses a random puzzle with guesses of
-    the first cards.
+    `uicheck` checks a deployed site: it opens a random day and makes 3
+    guesses, which cannot end a game, so it adds no play to the totals.
+
+## Generate ahead and random days (2026-12-01, fourth batch)
+
+- **Generate ahead.** Cloud Scheduler calls `POST /internal/pregen` every
+  hour at minute 7 (the `scheduled_jobs` of the `cloud-run-app` module, in
+  `infrastructure/gcp/apps/keyforge-chains`). The call stores today and the
+  next 5 days, in date order, so the 7-day and 2-day cooldowns of each day
+  see the days before it. A day that is already stored stays as it is. The
+  generator and its rules do not change.
+- **Why a scheduler.** Cloud Run throttles the CPU after a response, so work
+  in a goroutine after a response is not safe. The scheduler call does the
+  work inside its own request. The module already makes the scheduler, its
+  service account and the invoker grant.
+- **Who can call it.** The service is public, so Cloud Run does not check the
+  OIDC token. The app checks it, as kestrel does: a Google-signed ID token
+  with the email of the `keyforge-chains-scheduler` service account
+  (`PREGEN_SERVICE_ACCOUNT` in the config secret). Without that value the
+  route answers 403.
+- **A future day stays hidden.** `/d/<day>`, `/og/d/<day>.png` and `POST
+  /guess` refuse a day after today, so no one sees a stored puzzle early.
+- **Random opens a random day.** `POST /random` redirects to `/d/<day>`, with
+  each day from 2018-11-15 to today as likely. It makes no puzzle; a day that
+  no one opened yet is made on its first view. The rate limit of the old
+  random puzzles is gone, because the route makes nothing any more.
 
 ## Tier bleed and fair pairs (2026-12-01, third batch)
 
