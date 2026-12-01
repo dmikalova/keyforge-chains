@@ -14,8 +14,8 @@ The plan and the decisions are in [docs/plan.md](docs/plan.md).
 2. The generator picks one category from each tier (easy, medium, hard, very
    hard) and 4 cards for each. It keeps a candidate only if the whole category
    catalog gives exactly one way to split the 16 cards into 4 groups.
-3. "Random" opens a random day from 2018-11-15 to today. A Cloud Scheduler
-   job stores today and the next 5 days ahead; a future day stays hidden.
+3. "Random" opens a random day from 2018-11-15 to today. A day's puzzle is
+   made on its first view, and a future day stays hidden.
 4. The browser keeps the guesses in `localStorage`. The server checks each
    guess and never sends the answer before the game ends.
 5. When a game ends, the server adds it to the totals of the puzzle and shows
@@ -26,21 +26,20 @@ site reads it again when it changes, so a new set needs no deploy.
 
 ## Routes
 
-| Route                   | Purpose                                         |
-| ----------------------- | ----------------------------------------------- |
-| `GET /`                 | Today's puzzle                                  |
-| `GET /d/{day}`          | The puzzle of a day (YYYY-MM-DD)                |
-| `GET /p/{id}`           | A stored random puzzle (no new ones)            |
-| `POST /random`          | Redirect to a random day up to today            |
-| `POST /internal/pregen` | Store today and the next 5 days (scheduler)     |
-| `POST /guess`           | Check the guesses (Datastar SSE)                |
-| `GET /calendar`         | One month of the day picker (Datastar SSE)      |
-| `GET /og/d/{day}.png`   | The link preview image of a day                 |
-| `GET /og/p/{id}.png`    | The preview image of a stored random puzzle     |
-| `POST /api/feedback`    | Send feedback to Discord                        |
-| `GET /static/*`         | Embedded CSS, JS, fonts and images              |
-| `GET /favicon.svg`      | The key logo that every keyforge.cards site has |
-| `GET /health`           | Liveness, no database                           |
+| Route                 | Purpose                                         |
+| --------------------- | ----------------------------------------------- |
+| `GET /`               | Today's puzzle                                  |
+| `GET /d/{day}`        | The puzzle of a day (YYYY-MM-DD)                |
+| `GET /p/{id}`         | A stored random puzzle (no new ones)            |
+| `POST /random`        | Redirect to a random day up to today            |
+| `POST /guess`         | Check the guesses (Datastar SSE)                |
+| `GET /calendar`       | One month of the day picker (Datastar SSE)      |
+| `GET /og/d/{day}.png` | The link preview image of a day                 |
+| `GET /og/p/{id}.png`  | The preview image of a stored random puzzle     |
+| `POST /api/feedback`  | Send feedback to Discord                        |
+| `GET /static/*`       | Embedded CSS, JS, fonts and images              |
+| `GET /favicon.svg`    | The key logo that every keyforge.cards site has |
+| `GET /health`         | Liveness, no database                           |
 
 ## Developing
 

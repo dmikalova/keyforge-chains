@@ -24,8 +24,6 @@ type fakeStore struct {
 	mu      sync.Mutex
 	puzzles map[string]puzzle.Puzzle
 	stats   map[string]store.Stats
-	// order lists the days in the order they were stored.
-	order   []string
 	records int
 }
 
@@ -56,7 +54,6 @@ func (f *fakeStore) ClaimDay(
 	f.mu.Lock()
 	if _, ok := f.puzzles[id]; !ok {
 		f.puzzles[id] = puzzle.Puzzle{ID: id, Day: d, Dataset: ds, Content: c}
-		f.order = append(f.order, id)
 	}
 	f.mu.Unlock()
 

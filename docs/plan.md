@@ -94,9 +94,8 @@ The generator writes an exact label for each group, for example "Power 3",
 
 - Postgres stores every puzzle: the 16 cards, the 4 groups and the dataset
   version.
-- A scheduler job stores today and the next 5 days ahead (see "Generate
-  ahead"). The first request for an archive day makes the puzzle for that
-  day. The insert does nothing on conflict, then the app reads the stored
+- The first request for a day makes the puzzle for that day (see "Generate
+  ahead and random days"). The insert does nothing on conflict, then the app reads the stored
   row.
 - The random puzzles that `/p/<id>` stored before 2026-12-01 stay forever.
   No new ones are made.
@@ -105,19 +104,18 @@ The generator writes an exact label for each group, for example "Power 3",
 
 ## Routes
 
-| Route                   | Purpose                                       |
-| ----------------------- | --------------------------------------------- |
-| `GET /`                 | The puzzle of today                           |
-| `GET /d/{date}`         | The puzzle of a day, from 2018-11-15 to today |
-| `GET /p/{id}`           | A stored random puzzle (no new ones)          |
-| `POST /random`          | Redirect to a random day up to today          |
-| `POST /internal/pregen` | Store today and the next 5 days (scheduler)   |
-| `POST /guess`           | Check the guesses (Datastar SSE)              |
-| `GET /calendar`         | One month of the day picker (Datastar SSE)    |
-| `GET /og/d/{day}.png`   | The link preview image of a day               |
-| `GET /og/p/{id}.png`    | The preview image of a stored random puzzle   |
-| `POST /api/feedback`    | Send feedback to Discord                      |
-| `GET /health`           | Liveness, no database                         |
+| Route                 | Purpose                                       |
+| --------------------- | --------------------------------------------- |
+| `GET /`               | The puzzle of today                           |
+| `GET /d/{date}`       | The puzzle of a day, from 2018-11-15 to today |
+| `GET /p/{id}`         | A stored random puzzle (no new ones)          |
+| `POST /random`        | Redirect to a random day up to today          |
+| `POST /guess`         | Check the guesses (Datastar SSE)              |
+| `GET /calendar`       | One month of the day picker (Datastar SSE)    |
+| `GET /og/d/{day}.png` | The link preview image of a day               |
+| `GET /og/p/{id}.png`  | The preview image of a stored random puzzle   |
+| `POST /api/feedback`  | Send feedback to Discord                      |
+| `GET /health`         | Liveness, no database                         |
 
 ## Play
 
@@ -231,23 +229,16 @@ The user was asleep. These decisions were made without a question.
 
 ## Generate ahead and random days (2026-12-01, fourth batch)
 
-- **Generate ahead.** Cloud Scheduler calls `POST /internal/pregen` every
-  hour at minute 7 (the `scheduled_jobs` of the `cloud-run-app` module, in
-  `infrastructure/gcp/apps/keyforge-chains`). The call stores today and the
-  next 5 days, in date order, so the 7-day and 2-day cooldowns of each day
-  see the days before it. A day that is already stored stays as it is. The
-  generator and its rules do not change.
-- **Why a scheduler.** Cloud Run throttles the CPU after a response, so work
-  in a goroutine after a response is not safe. The scheduler call does the
-  work inside its own request. The module already makes the scheduler, its
-  service account and the invoker grant.
-- **Who can call it.** The service is public, so Cloud Run does not check the
-  OIDC token. The app checks it, as kestrel does: a Google-signed ID token
-  with the email of the `keyforge-chains-scheduler` service account
-  (`PREGEN_SERVICE_ACCOUNT` in the config secret). Without that value the
-  route answers 403.
+- **No generate ahead.** The first view of a day makes its puzzle, inside
+  that request. There is no Cloud Scheduler job and no `/internal/pregen`
+  route. A short version of them ran on 2026-12-01 and was removed the same
+  day, by the choice of the user.
+- **Why no scheduler.** An instance usually stays warm, because a warmer
+  calls it every 10 minutes. But Cloud Run throttles the CPU outside a
+  request, so work in a goroutine after a response is not safe. So all work
+  stays in the request, and the generator must be fast.
 - **A future day stays hidden.** `/d/<day>`, `/og/d/<day>.png` and `POST
-  /guess` refuse a day after today, so no one sees a stored puzzle early.
+  /guess` refuse a day after today.
 - **Random opens a random day.** `POST /random` redirects to `/d/<day>`, with
   each day from 2018-11-15 to today as likely. It makes no puzzle; a day that
   no one opened yet is made on its first view. The rate limit of the old

@@ -78,10 +78,6 @@ func run() error {
 
 	go loader.Run(ctx)
 
-	if cfg.PregenAccount == "" {
-		log.Warn("no PREGEN_SERVICE_ACCOUNT: the pregen route is off")
-	}
-
 	var fb http.Handler
 	if cfg.DiscordWebhook != "" {
 		fb = feedback.New(cfg.DiscordWebhook, log)
@@ -92,11 +88,10 @@ func run() error {
 	srv := &http.Server{
 		Addr: ":" + cfg.Port,
 		Handler: server.New(server.Options{
-			Store:         db,
-			Catalog:       loader,
-			Feedback:      fb,
-			PregenAccount: cfg.PregenAccount,
-			Logger:        log,
+			Store:    db,
+			Catalog:  loader,
+			Feedback: fb,
+			Logger:   log,
 		}).Handler(),
 		ReadHeaderTimeout: readHeaderTimeout,
 	}

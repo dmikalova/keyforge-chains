@@ -30,7 +30,7 @@ at the screenshots in `tmp/ui`.
 | `internal/game`       | Replays the guesses of a player                           |
 | `internal/catalog`    | The dataset loader (`data/latest.json` pointer)           |
 | `internal/store`      | The Postgres queries                                      |
-| `internal/server`     | The routes and the pregen of the days ahead               |
+| `internal/server`     | The routes                                                |
 | `internal/web`        | templ pages, view models and the embedded static files    |
 | `internal/feedback`   | The feedback form sender, copied from keyfordle           |
 | `internal/og`         | The link preview image of a puzzle                        |
@@ -53,8 +53,8 @@ at the screenshots in `tmp/ui`.
 - **Commit the generated templ code.** Run `mage templ` after editing a
   `.templ` file.
 - **Do not edit the theme files by hand.** Run `mage theme`.
-- **A future day stays hidden.** The pregen route stores the days ahead, but
-  `/d/<day>`, `/og/d/<day>.png` and `POST /guess` refuse a day after today.
+- **A future day stays hidden.** `/d/<day>`, `/og/d/<day>.png` and `POST
+  /guess` refuse a day after today.
 - **`/health` never touches the database.**
 - **The Discord webhook URL is a credential.** It never appears in a log or an
   error.

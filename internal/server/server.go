@@ -17,7 +17,6 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
-	"google.golang.org/api/idtoken"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/game"
@@ -53,11 +52,6 @@ type Options struct {
 	Logger *slog.Logger
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
-	// PregenAccount is the email of the scheduler service account that may
-	// call POST /internal/pregen. Empty turns the route off.
-	PregenAccount string
-	// ValidateToken checks an ID token. Nil means idtoken.Validate.
-	ValidateToken TokenValidator
 }
 
 const (
@@ -76,9 +70,6 @@ type Server struct {
 	log      *slog.Logger
 	now      func() time.Time
 
-	pregenAccount string
-	validate      TokenValidator
-
 	mu      sync.RWMutex
 	puzzles map[string]*puzzle.Puzzle
 	// claim serializes the generation of a day's puzzle in this instance.
@@ -88,23 +79,17 @@ type Server struct {
 // New returns a Server.
 func New(o Options) *Server {
 	s := &Server{
-		store:         o.Store,
-		catalog:       o.Catalog,
-		feedback:      o.Feedback,
-		og:            o.OG,
-		log:           o.Logger,
-		now:           o.Now,
-		pregenAccount: o.PregenAccount,
-		validate:      o.ValidateToken,
-		puzzles:       map[string]*puzzle.Puzzle{},
+		store:    o.Store,
+		catalog:  o.Catalog,
+		feedback: o.Feedback,
+		og:       o.OG,
+		log:      o.Logger,
+		now:      o.Now,
+		puzzles:  map[string]*puzzle.Puzzle{},
 	}
 
 	if s.now == nil {
 		s.now = time.Now
-	}
-
-	if s.validate == nil {
-		s.validate = idtoken.Validate
 	}
 
 	if s.log == nil {
@@ -132,7 +117,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /d/{day}", s.day)
 	mux.HandleFunc("GET /p/{id}", s.randomPuzzle)
 	mux.HandleFunc("POST /random", s.randomDay)
-	mux.HandleFunc("POST /internal/pregen", s.pregen)
 	mux.HandleFunc("POST /guess", s.guess)
 	mux.HandleFunc("GET /calendar", s.calendar)
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
