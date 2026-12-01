@@ -224,6 +224,116 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## New families and the family spread (2026-12-01)
+
+The counts are categories with 4 or more cards on dataset 21f1de76bec9.
+
+| Family                         | Tier      | Categories                                   |
+| ------------------------------ | --------- | -------------------------------------------- |
+| Starts with (first letter)     | Easy      | 26 (answers need 10+ cards: 22)              |
+| Power, Armor (exact)           | Easy      | moved from medium                            |
+| Enhance icon                   | Medium    | 5 (Æmber 24, Capture 40, Damage 35, …)       |
+| Rules text                     | Medium    | 22 (Destroy and Discard are uniqueness only) |
+| Power shape                    | Medium    | 2 (Big creatures 8+: 80, Power = armor: 12)  |
+| Special card kind              | Hard      | 5 (Token 58, Evil twin 49, Skybeast 23, …)   |
+| Rank or honorific              | Hard      | 1 (48 cards)                                 |
+| Names another card             | Very hard | 1 (205)                                      |
+| Title names a house            | Very hard | 1 (29)                                       |
+| Flavor quote with a speaker    | Very hard | 1 (178)                                      |
+| Printed in 7+ sets             | Very hard | 1 (177)                                      |
+| Reprinted anomaly              | Very hard | 1 (14)                                       |
+| Connected cards                | Very hard | 11                                           |
+| Character in the art           | Very hard | 1 (Opie, 4)                                  |
+
+- **All families count for uniqueness.** In the new families, a category with
+  more than 400 cards is never an answer (`category.Answerable`). The older
+  families keep their rules.
+- **Rules text** matches the card text without its reminder text, with word
+  boundaries: "ready" does not match "already", "archive" matches
+  "archives", "stun" matches "stunned", and "neighbor" matches
+  "neighboring". The keywords are not terms. "Move", "swap" and "unforge"
+  are not terms. Each term has a test with 3 real cards that match and 3
+  that do not.
+- **Rank or honorific**: the title starts with a rank word (Dr., Captain,
+  Sir, Queen and others). "General Order 24" is not a person, so it is left
+  out. Officer, Agent and Ambassador stay title words.
+- **Printed in 7+ sets**: 7 sets give 177 cards (6 sets give 306).
+- **Connected cards** come from the "Always together", "Always with",
+  "Always with another", "Always with one of" and "Always with others"
+  threads: one card and its related cards, as a set, when the set has 4 or
+  more cards. A known group has a name ("The Sins", "The Shards", "The
+  Horsemen", "The Aeronauts", "The Z-Force kit"). Another group is "Cards that
+  go together (<creature>)". A group that only repeats a cycle title word
+  (Blasters, Brews, Banes, Ambassadors, Plants, Monuments, mutants) is never
+  an answer.
+- **Power shape** is its own medium family. A puzzle never has a power shape
+  group with an exact power or armor group.
+- **Starts with** uses the first character of the title as printed, folded
+  ("Æ" is "A"). "The Grim Reaper" starts with "T". A title that starts with a
+  digit, a bracket or a quote has no first letter.
+- **Character in the art** is a Go map in `internal/category/words.go`. To
+  add a character, add its name and 4 or more titles as printed. The
+  hand-list test checks every title against the dataset. The label is
+  "<Name> Is In The Art".
+- **Robot names** are now "Leetspeak name".
+
+### Reprinted anomalies
+
+- A card with an anomaly printing and a house printing shows its oldest house
+  printing, so the board never shows the lightning border. The art is the
+  same: Opie is in both printings of Timequake.
+- "Anomaly" is now the 7 cards that exist only as anomalies. 7 cards are
+  enough for a group with up to 2 red herrings.
+- "First set" is still the oldest set of the card overall, so Orb of Wonder
+  is "First Set: World's Collide". The zoom shows the first set when it is not
+  the set on the card.
+- Stored puzzles keep their printings.
+
+### Weights and the cooldown
+
+- **Weight.** The generator picks a family of each tier by weight: the square
+  root of its number of answer categories times the square root of its
+  number of distinct cards, up to 16. So a family with one category and few
+  cards (Leetspeak name, Reprinted anomaly) comes up seldom, and Artist does
+  not take over.
+- **Cooldown.** For day D, the server reads the stored puzzles of the 7 days
+  before D. The generator avoids:
+  - every category of those puzzles;
+  - every family with one category that they used;
+  - every easy and very hard family of the 2 days before.
+
+  A day with no stored puzzle is not made for this. If nothing fits, the
+  generator makes the puzzle without the cooldown, and the log says so.
+  Random puzzles have no cooldown.
+
+### Family frequency over 1,000 puzzles
+
+Before (the code before this batch):
+
+- Easy: titleword 34.4%, type 33.2%, house 32.4%.
+- Medium: keyword 18.6%, armor 17.3%, trait 16.5%, ability 16.2%, power
+  15.9%, aember 15.5%.
+- Hard: rarity 14.7%, color 14.0%, bodypart 13.4%, animal 13.2%, set 13.0%,
+  weapon 12.4%, number 12.4%, anomaly 6.9%.
+- Very hard: artist 25.0%, idiom 23.9%, alliteration 21.5%, pun 21.3%,
+  robot 8.3%.
+
+After, as days in a row with the cooldown:
+
+- Easy: titleword 18.1%, firstletter 17.9%, house 17.1%, type 16.2%, armor
+  15.7%, power 15.0%.
+- Medium: keyword 17.3%, ability 17.0%, enhance 16.8%, trait 15.1%, rulesterm
+  15.0%, aember 11.6%, powershape 7.2%.
+- Hard: set 27.5%, rarity 20.8%, special 13.1%, animal 6.9%, number 6.3%,
+  rank 5.9%, bodypart 5.7%, weapon 5.6%, color 5.6%, anomaly 2.6%.
+- Very hard: artist 18.1%, connected 16.3%, mentions 9.4%, flavorspeaker
+  8.7%, reprinted 8.3%, alliteration 8.2%, idiom 7.6%, pun 6.9%, housetitle
+  6.2%, reprintedanomaly 5.4%, robot 4.9%.
+
+Before, 2,349 groups repeated a category of the 7 days before. After, none
+did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
+./internal/puzzle -run FamilyFrequency -v` to measure again.
+
 ## Category clean-up (2026-12-01)
 
 - The shared title words leave out "de", "all", "one", "way" and "call"
