@@ -64,6 +64,12 @@ type Generator struct {
 	// categories and weights.
 	families [Groups][]familyChoice
 	broad    []bool
+	// member holds, for each category, a bitset of its entries.
+	member [][]uint64
+	// titleID numbers the distinct titles, by entry.
+	titleID []int
+	// evalCats are the categories of each entry with 4 or more cards.
+	evalCats [][]int
 	// Now is the clock of the time limit. Nil means time.Now.
 	Now func() time.Time
 }
@@ -71,6 +77,8 @@ type Generator struct {
 // NewGenerator returns the generator of a catalog.
 func NewGenerator(cat *category.Catalog) *Generator {
 	g := &Generator{cat: cat, broad: make([]bool, len(cat.Categories))}
+	g.buildIndexes()
+	g.buildEvalCats()
 
 	byFamily := map[category.Family][]int{}
 
@@ -436,7 +444,7 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 		return c, false
 	}
 
-	titles := map[string]bool{}
+	var titles picked
 
 	// At most one group takes a red herring on purpose.
 	herringGroup := -1
@@ -465,7 +473,7 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 				c.cats,
 				gi,
 				c.cats[compound],
-				titles,
+				&titles,
 				refs,
 			); ok {
 				c.entries[gi][n] = e
@@ -476,7 +484,7 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 
 		if gi == herringGroup && n < 4 {
 			other := c.cats[(gi+1+rng.IntN(Groups-1))%Groups]
-			if e, ok := g.pickIn(rng, cat.Members, other, titles, refs); ok {
+			if e, ok := g.pickIn(rng, cat.Members, other, &titles, refs); ok {
 				c.entries[gi][n] = e
 				n++
 			}
@@ -488,13 +496,13 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 			}
 
 			e := cat.Members[rng.IntN(len(cat.Members))]
-			if !g.usable(e, titles, refs) || g.inOther(e, c.cats, gi) {
+			if !g.usable(e, &titles, refs) || g.inOther(e, c.cats, gi) {
 				continue
 			}
 
 			c.entries[gi][n] = e
 			n++
-			titles[g.cat.Entries[e].Card.Title] = true
+			titles.add(g.titleID[e])
 		}
 	}
 
@@ -506,13 +514,13 @@ func (g *Generator) pickIn(
 	rng *rand.Rand,
 	members []int,
 	other int,
-	titles map[string]bool,
+	titles *picked,
 	refs bool,
 ) (int, bool) {
 	for range herringTries {
 		e := members[rng.IntN(len(members))]
-		if g.cat.In(e, other) && g.usable(e, titles, refs) {
-			titles[g.cat.Entries[e].Card.Title] = true
+		if g.in(e, other) && g.usable(e, titles, refs) {
+			titles.add(g.titleID[e])
 
 			return e, true
 		}
@@ -523,26 +531,35 @@ func (g *Generator) pickIn(
 
 // usable reports whether an entry can join the puzzle: its title is new, and
 // it is not a reference card unless refs allows them.
-func (g *Generator) usable(e int, titles map[string]bool, refs bool) bool {
+func (g *Generator) usable(e int, titles *picked, refs bool) bool {
 	en := g.cat.Entries[e]
 
-	return !titles[en.Card.Title] && (refs || !en.Reference)
+	return !titles.has(g.titleID[e]) && (refs || !en.Reference)
 }
 
 // evaluator checks and scores candidates. It keeps its buffers between
 // calls.
 type evaluator struct {
-	masks map[int]uint16
-	list  []uint16
+	// masks holds the mask of each category on the board, by category
+	// index. touched lists the categories with a mask, so a new candidate
+	// clears only those.
+	masks   []uint16
+	touched []int
+	list    []uint16
+	counter solver.Counter
 }
 
 // evaluate checks the rules and returns the score of a good candidate.
 func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
-	if ev.masks == nil {
-		ev.masks = map[int]uint16{}
+	if len(ev.masks) != len(g.cat.Categories) {
+		ev.masks = make([]uint16, len(g.cat.Categories))
 	}
 
-	clear(ev.masks)
+	for _, k := range ev.touched {
+		ev.masks[k] = 0
+	}
+
+	ev.touched = ev.touched[:0]
 
 	var groups [Groups]uint16
 
@@ -551,7 +568,11 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 			bit := uint16(1) << (gi*4 + i)
 			groups[gi] |= bit
 
-			for _, k := range g.cat.ByEntry[e] {
+			for _, k := range g.evalCats[e] {
+				if ev.masks[k] == 0 {
+					ev.touched = append(ev.touched, k)
+				}
+
 				ev.masks[k] |= bit
 			}
 		}
@@ -560,7 +581,7 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 	c.herrings, c.nearMisses = 0, 0
 
 	for gi, k := range c.cats {
-		m := ev.masks[k]
+		m := g.boardMask(c, k)
 		if m&groups[gi] != groups[gi] || bits.OnesCount16(m) > MaxMatch {
 			return 0, false
 		}
@@ -568,7 +589,7 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 		c.herrings += bits.OnesCount16(m) - 4
 
 		if p := g.cat.Categories[k].Parents; len(p) == 2 {
-			once := (ev.masks[p[0]] ^ ev.masks[p[1]]) &^ m &^ groups[gi]
+			once := (g.boardMask(c, p[0]) ^ g.boardMask(c, p[1])) &^ m &^ groups[gi]
 			c.nearMisses += bits.OnesCount16(once)
 		}
 	}
@@ -578,11 +599,11 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 	}
 
 	ev.list = ev.list[:0]
-	for _, m := range ev.masks {
-		ev.list = append(ev.list, m)
+	for _, k := range ev.touched {
+		ev.list = append(ev.list, ev.masks[k])
 	}
 
-	if solver.New(ev.list).Count(solver.Full, 2) != 1 {
+	if ev.counter.Count(ev.list, solver.Full, 2) != 1 {
 		return 0, false
 	}
 
@@ -599,7 +620,8 @@ func (ev *evaluator) score(g *Generator, c *candidate, groups [Groups]uint16) in
 
 	near := 0
 
-	for k, m := range ev.masks {
+	for _, k := range ev.touched {
+		m := ev.masks[k]
 		if g.broad[k] || slices.Contains(c.cats[:], k) || bits.OnesCount16(m) < 4 {
 			continue
 		}
@@ -857,19 +879,19 @@ func (g *Generator) pickHalf(
 	members []int,
 	cats [Groups]int,
 	gi, compound int,
-	titles map[string]bool,
+	titles *picked,
 	refs bool,
 ) (int, bool) {
 	parents := g.cat.Categories[compound].Parents
 
 	for range herringTries {
 		e := members[rng.IntN(len(members))]
-		if g.cat.In(e, compound) || !g.usable(e, titles, refs) || g.inOther(e, cats, gi) {
+		if g.in(e, compound) || !g.usable(e, titles, refs) || g.inOther(e, cats, gi) {
 			continue
 		}
 
-		if g.cat.In(e, parents[0]) != g.cat.In(e, parents[1]) {
-			titles[g.cat.Entries[e].Card.Title] = true
+		if g.in(e, parents[0]) != g.in(e, parents[1]) {
+			titles.add(g.titleID[e])
 
 			return e, true
 		}
@@ -922,7 +944,7 @@ func (g *Generator) printingIn(e int, set string) *card.Printing {
 // try plants on purpose; so the plain picks leave them out.
 func (g *Generator) inOther(e int, cats [Groups]int, gi int) bool {
 	for j, k := range cats {
-		if j != gi && g.cat.In(e, k) {
+		if j != gi && g.in(e, k) {
 			return true
 		}
 	}

@@ -31,14 +31,32 @@ func New(masks []uint16) *Board {
 	b := &Board{}
 
 	for _, m := range masks {
-		if bits.OnesCount16(m) < GroupSize {
-			continue
-		}
-
-		b.addSubsets(m)
+		b.Add(m)
 	}
 
 	return b
+}
+
+// Add adds the groups of one category mask. A mask with fewer than 4 cards
+// adds no group.
+func (b *Board) Add(m uint16) {
+	if bits.OnesCount16(m) >= GroupSize {
+		b.addSubsets(m)
+	}
+}
+
+// Reset empties the board and keeps its memory, so one board can check many
+// candidates without new allocations.
+func (b *Board) Reset() {
+	for low := range b.byLow {
+		for _, q := range b.byLow[low] {
+			b.valid[q/64] = 0
+		}
+
+		b.byLow[low] = b.byLow[low][:0]
+	}
+
+	b.n = 0
 }
 
 // addSubsets adds every group of 4 cards of the mask.

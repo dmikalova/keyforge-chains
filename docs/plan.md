@@ -227,6 +227,39 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it opens a random day and makes 3
     guesses, which cannot end a game, so it adds no play to the totals.
 
+## Fast generation (2026-12-01)
+
+The first view of a day makes its puzzle inside the request, so the search
+must be fast. The output does not change: `TestGolden` compares 8 days of the
+fixture byte for byte, and `TestSpeedOnDataset` gives the same hash of 100
+real days before and after.
+
+- **Membership.** Each category has a bitset of its cards, built once for
+  each dataset load. "Is this card in this category?" is one bit test, not a
+  binary search.
+- **Titles.** Each title has a number, and a try keeps its picked titles in a
+  short slice, not a map.
+- **Board masks.** The masks of a candidate are in a slice by category, with
+  a list of the categories that it touched. A new candidate clears only
+  those.
+- **Split count.** `solver.Counter` keeps only the maximal masks of a board,
+  indexes them by card, and makes the groups of the lowest free card only
+  when the search gets there. It stops at the second split. A test compares
+  it with `solver.Board` on 2,005 boards and 4 limits.
+
+On 100 real days in a row, on a laptop:
+
+| Measure | Before   | After  |
+| ------- | -------- | ------ |
+| p50     | 87 ms    | 26 ms  |
+| p95     | 675 ms   | 166 ms |
+| max     | 1,277 ms | 253 ms |
+
+The p95 days are the days whose family mix uses the full search budget of
+60,000 attempts. Each attempt now costs about 2.8 µs, and 99.8% of the
+attempts that reach the check fail it because the board has a second split.
+A p95 under 50 ms needs a smaller search budget, which changes the puzzles.
+
 ## Generate ahead and random days (2026-12-01, fourth batch)
 
 - **No generate ahead.** The first view of a day makes its puzzle, inside
@@ -236,7 +269,8 @@ The user was asleep. These decisions were made without a question.
 - **Why no scheduler.** An instance usually stays warm, because a warmer
   calls it every 10 minutes. But Cloud Run throttles the CPU outside a
   request, so work in a goroutine after a response is not safe. So all work
-  stays in the request, and the generator must be fast.
+  stays in the request, and the generator must be fast (see "Fast
+  generation").
 - **A future day stays hidden.** `/d/<day>`, `/og/d/<day>.png` and `POST
   /guess` refuse a day after today.
 - **Random opens a random day.** `POST /random` redirects to `/d/<day>`, with

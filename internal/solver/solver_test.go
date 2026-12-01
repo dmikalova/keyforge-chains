@@ -331,3 +331,53 @@ func brute(masks []uint16, prune bool) int {
 
 	return rec(Full, true)
 }
+
+// TestResetGivesAnEmptyBoard checks that a reused board counts as a new one.
+func TestResetGivesAnEmptyBoard(t *testing.T) {
+	b := New(cat(rows, cols))
+	b.Reset()
+
+	if b.Groups() != 0 || b.Count(Full, 10) != 0 || b.Valid(rows[0]) {
+		t.Fatalf("a reset board has %d groups", b.Groups())
+	}
+
+	for seed := range 50 {
+		masks := randomBoard(uint64(seed))
+
+		b.Reset()
+
+		for _, m := range masks {
+			b.Add(m)
+		}
+
+		if got, want := b.Count(Full, 1<<30), New(masks).Count(Full, 1<<30); got != want {
+			t.Fatalf("seed %d: reused board counts %d, new board %d", seed, got, want)
+		}
+	}
+}
+
+// TestCounterMatchesBoard compares the lazy Counter with the Board on the
+// hand boards and on many random boards, at several limits.
+func TestCounterMatchesBoard(t *testing.T) {
+	var c Counter
+
+	boards := [][]uint16{nil, rows, cat(rows, cols), {Full}, cat(rows, []uint16{rows[0] | rows[1]})}
+
+	seeds := 2000
+	if testing.Short() {
+		seeds = 200
+	}
+
+	for seed := range seeds {
+		boards = append(boards, randomBoard(uint64(seed)))
+	}
+
+	for i, masks := range boards {
+		for _, limit := range []int{1, 2, 3, 1 << 30} {
+			want := New(masks).Count(Full, limit)
+			if got := c.Count(masks, Full, limit); got != want {
+				t.Fatalf("board %d, limit %d: Counter %d, Board %d", i, limit, got, want)
+			}
+		}
+	}
+}
