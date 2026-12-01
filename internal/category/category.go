@@ -312,7 +312,7 @@ func (c *Catalog) sharedWords() map[string]string {
 			titlesOf[f][e.Card.Title] = true
 
 			if _, ok := shown[f]; !ok {
-				shown[f] = w
+				shown[f] = Capitalize(w)
 			}
 		}
 	}
@@ -417,7 +417,7 @@ func (c *Catalog) cardFacts(cd *card.Card) []fact {
 	}
 
 	for _, t := range cd.Traits {
-		add(Trait, t, titleCase(t))
+		add(Trait, t, c.label("traits", t))
 	}
 
 	for k := range cd.Keywords {

@@ -224,6 +224,25 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## Category clean-up (2026-12-01)
+
+- The shared title words leave out "de", "all", "one", "way" and "call"
+  (filler), "dr", "key" and "keys" (they make a bad label), and "mega" (it
+  only repeats the mega creatures). They are in the stop words, so they also
+  do not count in an alliteration. Words that are also a house or a trait
+  name (Dis, Mars, Thief, Witch, Knight, Imp) stay.
+- On dataset 13cb96bca8b4 the title word family went from 81 to 73
+  categories with 4 or more cards.
+- A shared title word shows as a title prints it, with a capital first
+  letter: "___ Key", never "key".
+- Each word of a generated label starts with a capital letter, for example
+  "Title Has A Color" and "Æmber Bonus 1". A set name and an artist name keep
+  their own case: "First Set: Call of the Archons", "Artist: VictorG.Art".
+- Trait labels come from `labels.traits` in the dataset, as houses and types
+  do, with a capital first letter when the dataset has no entry. So the data
+  fixes a name such as "AI", and Chains needs no code change.
+- A stored puzzle keeps its old labels.
+
 ## Guess history
 
 - Under the board, the page lists the guesses of the player, oldest first.

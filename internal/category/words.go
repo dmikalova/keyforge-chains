@@ -42,6 +42,10 @@ var stopWords = set(
 	"a", "an", "and", "at", "be", "by", "for", "from", "in", "into", "is", "it", "its",
 	"no", "not", "of", "on", "or", "our", "over", "s", "so", "the", "to", "up", "we",
 	"what", "with", "you", "your",
+	// Filler words, and words that make a bad label, which the user chose to
+	// leave out of the shared title words. "mega" only repeats the mega
+	// creatures.
+	"all", "call", "de", "dr", "key", "keys", "mega", "one", "way",
 )
 
 // numberWords are the words that make "Title has a number", with any word
@@ -230,4 +234,27 @@ func alliterative(words []string) bool {
 // and the puns.
 func HandLists() [][]string {
 	return [][]string{robotList, idiomList, punList}
+}
+
+// Capitalize returns s with the first letter of each word in upper case. A
+// word is a run of characters between spaces, so a quote or "___" before a
+// letter stays: `title has "imp"` becomes `Title Has "Imp"`. The other
+// letters keep their case.
+func Capitalize(s string) string {
+	words := strings.Split(s, " ")
+
+	for i, w := range words {
+		r := []rune(w)
+		for j, c := range r {
+			if unicode.IsLetter(c) {
+				r[j] = unicode.ToUpper(c)
+
+				break
+			}
+		}
+
+		words[i] = string(r)
+	}
+
+	return strings.Join(words, " ")
 }

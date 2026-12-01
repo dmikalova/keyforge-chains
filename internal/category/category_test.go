@@ -210,3 +210,113 @@ func TestHandListsMatchTheDataset(t *testing.T) {
 		}
 	}
 }
+
+// TestTitleWordsOnDataset logs the shared title words of a real dataset. It
+// runs when CHAINS_DATASET names a dataset file.
+func TestTitleWordsOnDataset(t *testing.T) {
+	path := os.Getenv("CHAINS_DATASET")
+	if path == "" {
+		t.Skip("CHAINS_DATASET is not set")
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ds card.Dataset
+	if err := json.Unmarshal(raw, &ds); err != nil {
+		t.Fatal(err)
+	}
+
+	cat := category.Build(&ds)
+
+	var words []string
+
+	for _, c := range cat.Categories {
+		if c.Family == category.TitleWord && len(c.Members) >= 4 {
+			words = append(words, c.Value)
+		}
+	}
+
+	t.Logf("%d title words: %v", len(words), words)
+}
+
+func TestTitleWordStopList(t *testing.T) {
+	ds := fixture.Dataset(1)
+
+	// Five titles for each word that the stop list leaves out, and for one
+	// word that is also a house name, which stays.
+	for i, w := range []string{"De", "All", "One", "Way", "Call", "Dr.", "Key", "Keys", "Mega", "Dis"} {
+		for j := range category.MinTitleWord {
+			c := ds.Cards[i*category.MinTitleWord+j]
+			ds.Cards[i*category.MinTitleWord+j].Title = w + " " + c.Title
+		}
+	}
+
+	cat := category.Build(ds)
+
+	for _, w := range []string{"de", "all", "one", "way", "call", "dr", "key", "keys", "mega"} {
+		if _, ok := cat.Index("titleword:" + w); ok {
+			t.Errorf("%q is a shared title word", w)
+		}
+	}
+
+	i, ok := cat.Index("titleword:dis")
+	if !ok {
+		t.Fatal("a word that is a house name was dropped")
+	}
+
+	if v := cat.Categories[i].Value; v != "Dis" {
+		t.Errorf("the title word shows as %q", v)
+	}
+}
+
+func TestTitleWordCapital(t *testing.T) {
+	ds := fixture.Dataset(1)
+
+	// The first title with the word has it in lower case.
+	for j := range category.MinTitleWord {
+		word := "Zorp"
+		if j == 0 {
+			word = "zorp"
+		}
+
+		ds.Cards[j].Title = ds.Cards[j].Title + " " + word
+	}
+
+	cat := category.Build(ds)
+
+	i, ok := cat.Index("titleword:zorp")
+	if !ok || cat.Categories[i].Value != "Zorp" {
+		t.Errorf("title word = %+v", cat.Categories[i])
+	}
+}
+
+func TestTraitLabels(t *testing.T) {
+	ds := fixture.Dataset(1)
+	ds.Labels["traits"] = map[string]string{"robot": "ROBOT"}
+
+	cat := category.Build(ds)
+
+	for key, want := range map[string]string{"trait:robot": "ROBOT", "trait:beast": "Beast"} {
+		i, ok := cat.Index(key)
+		if !ok || cat.Categories[i].Value != want {
+			t.Errorf("%s = %q, want %q", key, cat.Categories[i].Value, want)
+		}
+	}
+}
+
+func TestCapitalize(t *testing.T) {
+	for in, want := range map[string]string{
+		`title has "imp"`: `Title Has "Imp"`,
+		"___ blaster":     "___ Blaster",
+		"æmber bonus 1":   "Æmber Bonus 1",
+		"Keyword: AI":     "Keyword: AI",
+		"":                "",
+	} {
+		if got := category.Capitalize(in); got != want {
+			t.Errorf("Capitalize(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
