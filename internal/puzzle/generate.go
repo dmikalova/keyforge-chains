@@ -2,9 +2,11 @@ package puzzle
 
 import (
 	"errors"
+	"math"
 	"math/bits"
 	"math/rand/v2"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,8 +51,8 @@ var ErrNoPuzzle = errors.New("puzzle: no good candidate found")
 type Generator struct {
 	cat *category.Catalog
 	// families lists, for each tier, the families with their answer
-	// categories.
-	families [Groups][][]int
+	// categories and weights.
+	families [Groups][]familyChoice
 	broad    []bool
 	// Now is the clock of the time limit. Nil means time.Now.
 	Now func() time.Time
@@ -65,7 +67,7 @@ func NewGenerator(cat *category.Catalog) *Generator {
 	for i, c := range cat.Categories {
 		g.broad[i] = len(c.Members) > broadSize
 
-		if g.answerable(c) {
+		if g.answerable(c) && category.Answerable(c) {
 			byFamily[c.Family] = append(byFamily[c.Family], i)
 		}
 	}
@@ -76,24 +78,45 @@ func NewGenerator(cat *category.Catalog) *Generator {
 			continue
 		}
 
-		// A family is in the list once per unit of its weight.
-		for range weight(fi.Family) {
-			g.families[fi.Tier] = append(g.families[fi.Tier], cats)
-		}
+		g.families[fi.Tier] = append(g.families[fi.Tier], familyChoice{
+			family: fi.Family,
+			cats:   cats,
+			weight: g.variety(cats),
+			single: len(cats) == 1,
+		})
 	}
 
 	return g
 }
 
-// weight is how often the generator picks a family, against the other
-// families of its tier. Anomaly has few cards, so it would repeat the same
-// cards often.
-func weight(f category.Family) int {
-	if f == category.Anomaly || f == category.Robot {
-		return 1
+// familyChoice is one family of a tier, with its answer categories and its
+// weight.
+type familyChoice struct {
+	family category.Family
+	cats   []int
+	weight float64
+	// single is true for a family with one category, such as Idiom.
+	single bool
+}
+
+// maxWeight caps the weight of a family, so a family with many categories,
+// such as Artist, does not take over its tier.
+const maxWeight = 16
+
+// variety is the weight of a family: the square root of its number of
+// categories times the square root of its number of distinct cards, up to
+// maxWeight. A family with one category and few cards, such as Robot, gets
+// a low weight, so its few cards do not repeat often.
+func (g *Generator) variety(cats []int) float64 {
+	cards := map[int]bool{}
+
+	for _, k := range cats {
+		for _, m := range g.cat.Categories[k].Members {
+			cards[m] = true
+		}
 	}
 
-	return 2
+	return min(maxWeight, math.Sqrt(float64(len(cats)))*math.Sqrt(float64(len(cards))))
 }
 
 // implied reports whether every card of an answer family is in a category
@@ -120,10 +143,13 @@ func (g *Generator) answerable(c category.Category) bool {
 
 // Report says how a Generate call went.
 type Report struct {
-	Attempts   int
-	Candidates int
-	Score      int
-	References bool
+	// CooldownIgnored is true when no puzzle fitted the options, so the
+	// generator made one without them.
+	CooldownIgnored bool
+	Attempts        int
+	Candidates      int
+	Score           int
+	References      bool
 }
 
 // candidate is one try of the generator.
@@ -135,6 +161,25 @@ type candidate struct {
 
 // Generate makes a puzzle.
 func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
+	return g.GenerateWith(rng, Options{})
+}
+
+// GenerateWith makes a puzzle that avoids what the options name. If no
+// puzzle fits, it makes one without the options, on purpose, and says so in
+// the report.
+func (g *Generator) GenerateWith(rng *rand.Rand, opts Options) (Content, Report, error) {
+	c, rep, err := g.generate(rng, opts)
+	if err == nil || opts.empty() {
+		return c, rep, err
+	}
+
+	c, rep, err = g.generate(rng, Options{})
+	rep.CooldownIgnored = true
+
+	return c, rep, err
+}
+
+func (g *Generator) generate(rng *rand.Rand, opts Options) (Content, Report, error) {
 	now := g.Now
 	if now == nil {
 		now = time.Now
@@ -155,7 +200,7 @@ func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
 		ev    evaluator
 	)
 
-	fams := g.pickFamilies(rng)
+	fams := g.pickFamilies(rng, opts)
 	since := 0
 
 	for rep.Attempts < maxAttempts && rep.Candidates < wantCandidates {
@@ -169,7 +214,7 @@ func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
 		// A family mix with no candidate for a while is hard to make
 		// unique: pick another one.
 		if !found && since > familyAttempts {
-			fams, since = g.pickFamilies(rng), 0
+			fams, since = g.pickFamilies(rng, opts), 0
 		}
 
 		c, ok := g.try(rng, fams, rep.References)
@@ -203,11 +248,101 @@ func (g *Generator) Generate(rng *rand.Rand) (Content, Report, error) {
 // answer categories. A Generate call keeps its families while it finds
 // candidates, so the best score does not favor the families that make red
 // herrings most easily.
-func (g *Generator) pickFamilies(rng *rand.Rand) [Groups][]int {
+func (g *Generator) pickFamilies(rng *rand.Rand, opts Options) [Groups][]int {
 	var out [Groups][]int
 
+	var chosen []category.Family
+
 	for t, fams := range g.families {
-		out[t] = fams[rng.IntN(len(fams))]
+		allowed := slices.DeleteFunc(slices.Clone(fams), func(f familyChoice) bool {
+			return conflicts(f.family, chosen)
+		})
+
+		choices := g.filter(allowed, opts)
+		if len(choices) == 0 {
+			// Nothing in the tier is out of the cooldown: ignore it.
+			choices = allowed
+		}
+
+		pick := pickWeighted(rng, choices)
+		out[t] = pick.cats
+		chosen = append(chosen, pick.family)
+	}
+
+	return out
+}
+
+// blocked are families that must not share a puzzle: an exact power or
+// armor group and a "power equals armor" or "big creatures" group.
+var blocked = map[category.Family][]category.Family{
+	category.PowerShape: {category.Power, category.Armor},
+	category.Power:      {category.PowerShape},
+	category.Armor:      {category.PowerShape},
+}
+
+// conflicts reports whether a family is blocked by a chosen family.
+func conflicts(f category.Family, chosen []category.Family) bool {
+	for _, c := range chosen {
+		if slices.Contains(blocked[f], c) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// pickWeighted picks a family by weight.
+func pickWeighted(rng *rand.Rand, choices []familyChoice) familyChoice {
+	total := 0.0
+	for _, c := range choices {
+		total += c.weight
+	}
+
+	r := rng.Float64() * total
+	for _, c := range choices {
+		if r < c.weight {
+			return c
+		}
+
+		r -= c.weight
+	}
+
+	return choices[len(choices)-1]
+}
+
+// Options change one Generate call.
+type Options struct {
+	// AvoidFamilies are families with one category that the call must not
+	// use.
+	AvoidFamilies map[category.Family]bool
+	// AvoidKeys are categories that the call must not use.
+	AvoidKeys map[string]bool
+}
+
+// empty reports whether the options avoid nothing.
+func (o Options) empty() bool { return len(o.AvoidFamilies) == 0 && len(o.AvoidKeys) == 0 }
+
+// filter returns the families and categories that the options allow, with
+// the weight of each family unchanged.
+func (g *Generator) filter(fams []familyChoice, o Options) []familyChoice {
+	if o.empty() {
+		return fams
+	}
+
+	var out []familyChoice
+
+	for _, f := range fams {
+		if o.AvoidFamilies[f.family] {
+			continue
+		}
+
+		f.cats = slices.DeleteFunc(
+			slices.Clone(f.cats),
+			func(k int) bool { return o.AvoidKeys[g.cat.Categories[k].Key] },
+		)
+		if len(f.cats) > 0 {
+			out = append(out, f)
+		}
 	}
 
 	return out
@@ -472,12 +607,26 @@ func label(c category.Category, titles []string) (string, bool) {
 		return "Ability: " + c.Value, true
 	case category.Power:
 		return "Power " + c.Value, true
+	case category.PowerShape:
+		return c.Value, true
+	case category.FirstLetter:
+		return `Starts with "` + c.Value + `"`, true
+	case category.Connected:
+		return c.Value, true
+	case category.Character:
+		return c.Value + " is in the art", true
 	case category.Armor:
 		return "Armor " + c.Value, true
 	case category.Aember:
 		return "Æmber bonus " + c.Value, true
 	case category.Rarity:
 		return "Rarity: " + c.Value, true
+	case category.Enhance:
+		return "Enhance: " + c.Value, true
+	case category.Special:
+		return c.Value, true
+	case category.RulesTerm:
+		return "Rules text: " + c.Value, true
 	}
 
 	l, ok := fixedLabels[c.Family]
@@ -487,16 +636,22 @@ func label(c category.Category, titles []string) (string, bool) {
 
 // fixedLabels are the labels of the families with one category.
 var fixedLabels = map[category.Family]string{
-	category.Anomaly:      "Anomaly",
-	category.Number:       "Title has a number",
-	category.Color:        "Title has a color",
-	category.Animal:       "Title has an animal",
-	category.BodyPart:     "Title has a body part",
-	category.Weapon:       "Title has a weapon",
-	category.Alliteration: "Alliterative title",
-	category.Robot:        "Robot name with digits",
-	category.Idiom:        "Idiom or common phrase",
-	category.Pun:          "Pun title",
+	category.Anomaly:          "Anomaly",
+	category.Number:           "Title has a number",
+	category.Color:            "Title has a color",
+	category.Animal:           "Title has an animal",
+	category.BodyPart:         "Title has a body part",
+	category.Weapon:           "Title has a weapon",
+	category.Alliteration:     "Alliterative title",
+	category.Robot:            "Leetspeak name",
+	category.Idiom:            "Idiom or common phrase",
+	category.Pun:              "Pun title",
+	category.Mentions:         "Names another card",
+	category.Rank:             "Title has a rank or honorific",
+	category.HouseTitle:       "Title names a house",
+	category.FlavorSpeaker:    "Flavor quote with a speaker",
+	category.Reprinted:        "Printed in " + strconv.Itoa(category.ReprintSets) + "+ sets",
+	category.ReprintedAnomaly: "Reprinted anomaly",
 }
 
 // titleWordLabel is "___ Blaster" when the word ends every title, "Dark ___"
@@ -523,4 +678,43 @@ func titleWordLabel(c category.Category, titles []string) string {
 	default:
 		return `Title has "` + strings.TrimSpace(c.Value) + `"`
 	}
+}
+
+// familyCooldown is how many recent days block every family of the easy
+// and the very hard tier, so house and type, or artist, do not come up day
+// after day.
+const familyCooldown = 2
+
+// Cooldown returns the options that keep a daily puzzle from repeating the
+// recent days, newest first:
+//
+//   - every category of the recent puzzles;
+//   - every family with one category that they used;
+//   - every easy and very hard family of the last familyCooldown days.
+func (g *Generator) Cooldown(recent []Content) Options {
+	opts := Options{AvoidFamilies: map[category.Family]bool{}, AvoidKeys: map[string]bool{}}
+
+	single := map[category.Family]bool{}
+
+	for _, fams := range g.families {
+		for _, f := range fams {
+			single[f.family] = f.single
+		}
+	}
+
+	for i := range recent {
+		for _, gr := range recent[i].Groups {
+			opts.AvoidKeys[gr.Key] = true
+
+			if single[gr.Family] {
+				opts.AvoidFamilies[gr.Family] = true
+			}
+
+			if i < familyCooldown && (gr.Tier == category.Easy || gr.Tier == category.VeryHard) {
+				opts.AvoidFamilies[gr.Family] = true
+			}
+		}
+	}
+
+	return opts
 }
