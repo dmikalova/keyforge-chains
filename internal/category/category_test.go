@@ -320,3 +320,33 @@ func TestCapitalize(t *testing.T) {
 		}
 	}
 }
+
+func TestTraitCasing(t *testing.T) {
+	ds := fixture.Dataset(1)
+	ds.Labels["traits"] = map[string]string{"[redacted]": "[Redacted]", "ai": "AI"}
+
+	for i, tr := range []string{"j'reen", "bräkken", "æmberling", "[redacted]", "ai"} {
+		ds.Cards[i].Traits = []string{tr}
+	}
+
+	cat := category.Build(ds)
+
+	for key, want := range map[string]string{
+		"trait:j'reen":     "J'reen",
+		"trait:bräkken":    "Bräkken",
+		"trait:æmberling":  "Æmberling",
+		"trait:[redacted]": "[Redacted]",
+		"trait:ai":         "AI",
+	} {
+		i, ok := cat.Index(key)
+		if !ok {
+			t.Errorf("no %s", key)
+
+			continue
+		}
+
+		if got := cat.Categories[i].Value; got != want {
+			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}

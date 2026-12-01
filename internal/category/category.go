@@ -466,12 +466,9 @@ func (c *Catalog) setName(slug string) string {
 	return slug
 }
 
-// titleCase capitalizes the first letter of each word.
+// titleCase capitalizes the first letter of each word, by rune, so a word
+// that starts with Æ or a bracket works, and a letter after an apostrophe
+// stays: "j'reen" is "J'reen".
 func titleCase(s string) string {
-	words := strings.Fields(s)
-	for i, w := range words {
-		words[i] = strings.ToUpper(w[:1]) + w[1:]
-	}
-
-	return strings.Join(words, " ")
+	return Capitalize(strings.Join(strings.Fields(s), " "))
 }
