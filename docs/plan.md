@@ -305,6 +305,9 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
   A day with no stored puzzle is not made for this. If nothing fits, the
   generator makes the puzzle without the cooldown, and the log says so.
   Random puzzles have no cooldown.
+- **Retries.** If one search finds no puzzle, the server runs up to 3 searches
+  with new seeds. On the made-up test dataset one search failed in CI; on the
+  real dataset a search takes about 1,400 attempts.
 
 ### Family frequency over 1,000 puzzles
 

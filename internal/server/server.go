@@ -245,7 +245,26 @@ func (s *Server) generate(recent []puzzle.Content) (puzzle.Content, string, erro
 		return puzzle.Content{}, "", errNoData
 	}
 
-	c, rep, err := snap.Generator.GenerateWith(newRNG(), snap.Generator.Cooldown(recent))
+	opts := snap.Generator.Cooldown(recent)
+
+	var (
+		c   puzzle.Content
+		rep puzzle.Report
+		err error
+	)
+
+	// A search can find no candidate when every family mix that it draws is
+	// hard. A new seed draws other mixes, so the server tries again before it
+	// gives up.
+	for try := range generateTries {
+		c, rep, err = snap.Generator.GenerateWith(newRNG(), opts)
+		if err == nil {
+			break
+		}
+
+		s.log.Warn("no puzzle in one search", "try", try+1, "error", err)
+	}
+
 	if err != nil {
 		return c, "", err
 	}
@@ -568,6 +587,9 @@ func favicon(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	http.ServeFileFS(w, r, web.Static, "img/favicon.svg")
 }
+
+// generateTries is how many searches the server runs for one puzzle.
+const generateTries = 3
 
 // cooldownDays is how many days before a day the cooldown looks at.
 const cooldownDays = 7
