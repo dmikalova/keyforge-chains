@@ -38,7 +38,7 @@ func TestFamilyFrequency(t *testing.T) {
 	cooldown := os.Getenv("CHAINS_COOLDOWN") == "1"
 
 	counts := map[category.Tier]map[category.Family]int{}
-	repeats, ignored := 0, 0
+	repeats, ignored, bled := 0, 0, 0
 
 	var days []Content
 
@@ -70,6 +70,10 @@ func TestFamilyFrequency(t *testing.T) {
 
 			counts[gr.Tier][gr.Family]++
 
+			if category.TierOf(gr.Family) != gr.Tier {
+				bled++
+			}
+
 			for i := range recent {
 				for _, rg := range recent[i].Groups {
 					if rg.Key == gr.Key {
@@ -100,8 +104,9 @@ func TestFamilyFrequency(t *testing.T) {
 	}
 
 	t.Logf(
-		"groups that repeat a category of the 7 days before: %d; cooldown ignored: %d",
+		"groups that repeat a category of the 7 days before: %d; cooldown ignored: %d; bled-in groups %.1f%%",
 		repeats,
 		ignored,
+		100*float64(bled)/float64(4*n),
 	)
 }

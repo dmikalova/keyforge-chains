@@ -227,6 +227,64 @@ The user was asleep. These decisions were made without a question.
     `uicheck` checks a deployed site: it loses a random puzzle with guesses of
     the first cards.
 
+## Tier bleed and fair pairs (2026-12-01, third batch)
+
+- **"Printed in" never shares a puzzle with Rarity or Artist.** A shown
+  reprint can have another rarity or artist than the usual printing.
+- **Same meaning.** A word-list family of titles never shares a puzzle with
+  a trait of the same meaning, as a trait or in a house and trait pair
+  (`sameMeaningTraits` in `internal/puzzle/meaning.go`):
+  - Title has a weapon: Weapon.
+  - Title has an animal: Beast, Insect, Cat, Dragon, Dinosaur, Bird, Fish.
+  - Title has a body part: none yet.
+  - Rank or honorific: Leader, Knight, Soldier.
+- **Tier bleed.** A category keeps the tier of its family, but an obscure or
+  a famous one can also be a group of the tier next to it
+  (`internal/puzzle/bleed.go`). The group has the color of the tier that it
+  is used in. The cutoffs:
+
+  | Category                              | Rule                 | Can also be |
+  | ------------------------------------- | -------------------- | ----------- |
+  | Trait                                 | fewer than 15 cards  | hard        |
+  | Keyword                               | fewer than 20 cards  | hard        |
+  | Rules text                            | fewer than 40 cards  | hard        |
+  | Enhance icon                          | fewer than 30 cards  | hard        |
+  | House and trait                       | fewer than 12 cards  | hard        |
+  | Printed in a main set (not VM)        | always               | hard        |
+  | Shards, Horsemen, Aeronauts, Z-Force  | always               | hard        |
+  | Rarity: Special                       | always               | very hard   |
+  | Rank or honorific                     | always               | very hard   |
+  | First letter                          | fewer than 20 cards  | medium      |
+  | Title word                            | 6 cards or fewer     | medium      |
+
+  The bled-in categories of a family are one more choice in the other tier,
+  at half the weight. A family is in a puzzle once, in any tier. The
+  cooldown and the blocks apply as before.
+- **Weight.** A family's weight is now 2 × the square root of its number of
+  categories × the fourth root of its number of cards, up to 12. The number
+  of categories counts more, so Rarity (4 categories) and First set no
+  longer take over the hard tier.
+
+On 1,000 days with the cooldown, no family is above 18.5% of a tier, and
+12.3% of the groups are bled in.
+
+- Before: hard was set 27.8%, rarity 23.1%, special 12.0%, animal 7.2%,
+  bodypart 6.6%, number 6.0%, weapon 5.4%, color 5.3%, rank 3.9%, anomaly
+  2.7%.
+- Easy: titleword 18.5%, house 18.1%, firstletter 17.9%, type 16.5%, power
+  14.9%, armor 14.1%.
+- Medium: ability 12.9%, keyword 12.5%, enhance 11.4%, rulesterm 10.8%,
+  aember 10.6%, trait 10.6%, typekeyword 7.6%, housetype 7.5%, housetrait
+  7.2%, powershape 4.3%, titleword 3.1%, firstletter 1.5%.
+- Hard: set 13.4%, rarity 11.7%, special 8.2%, rulesterm 7.2%, trait 6.5%,
+  printedin 5.9%, keyword 5.8%, enhance 5.7%, housetrait 5.4%, number 5.2%,
+  weapon 4.2%, bodypart 4.2%, animal 3.9%, color 3.9%, anomaly 3.2%, rank
+  2.8%, connected 2.8%.
+- Very hard: artist 14.7%, connected 12.0%, printedin 11.1%, mentions 7.7%,
+  flavorspeaker 7.1%, alliteration 7.0%, housetitle 5.9%, idiom 5.9%, pun
+  5.7%, reprinted 5.6%, reprintedanomaly 5.0%, robot 4.8%, rarity 3.9%,
+  character 2.2%, rank 1.4%.
+
 ## Revisions (2026-12-01, second batch)
 
 - **Big categories are answers again.** A category with more than 400 cards,
