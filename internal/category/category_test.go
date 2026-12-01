@@ -583,11 +583,19 @@ func TestReprintedAnomalyShowsItsHousePrinting(t *testing.T) {
 }
 
 func TestAnswerable(t *testing.T) {
-	big := category.Category{Family: category.RulesTerm, Members: make([]int, category.BroadSize+1)}
-	old := category.Category{Family: category.Type, Members: make([]int, category.BroadSize+1)}
+	big := category.Category{Family: category.RulesTerm, Members: make([]int, 534)}
+	skip := category.Category{Family: category.Connected, Members: make([]int, 4), NoAnswer: true}
+	few := category.Category{
+		Family:  category.FirstLetter,
+		Members: make([]int, category.MinFirstLetter-1),
+	}
 
-	if category.Answerable(big) || !category.Answerable(old) {
-		t.Error("only the new families leave out their broad categories")
+	if !category.Answerable(big) {
+		t.Error("a big category is not an answer")
+	}
+
+	if category.Answerable(skip) || category.Answerable(few) {
+		t.Error("a uniqueness-only category or a rare first letter is an answer")
 	}
 }
 
@@ -811,6 +819,99 @@ func TestFirstLetter(t *testing.T) {
 
 		if got != want {
 			t.Errorf("%q starts with %q, want %q", title, got, want)
+		}
+	}
+}
+
+func TestCompounds(t *testing.T) {
+	pr := []card.Printing{{Set: "callofthearchons", Number: "001", Image: "x.webp"}}
+
+	var cards []card.Card
+
+	add := func(n int, house, typ string, traits []string, kw map[string]int) {
+		for range n {
+			cards = append(cards, card.Card{
+				ID: strconv.Itoa(
+					len(cards),
+				),
+				Title:     fmt.Sprint("Card ", len(cards)),
+				House:     house,
+				Type:      typ,
+				Traits:    traits,
+				Keywords:  kw,
+				Printings: pr,
+			})
+		}
+	}
+
+	add(10, "brobnar", "creature", []string{"giant"}, map[string]int{"taunt": 0})
+	add(1, "dis", "creature", []string{"giant"}, nil)
+	add(6, "logos", "creature", []string{"human"}, nil)
+	add(6, "sanctum", "creature", []string{"human"}, nil)
+	add(4, "logos", "action", nil, nil)
+
+	ds := &card.Dataset{Cards: cards, Labels: map[string]map[string]string{
+		"houses": {"brobnar": "Brobnar", "dis": "Dis", "logos": "Logos", "sanctum": "Sanctum"},
+		"types":  {"creature": "Creature", "action": "Action"},
+	}}
+	cat := category.Build(ds)
+
+	for key, want := range map[string]struct {
+		label  string
+		answer bool
+	}{
+		"housetype:logos.creature":   {"Logos creatures", true},
+		"housetype:logos.action":     {"Logos actions", true},
+		"housetrait:sanctum.human":   {"Sanctum Humans", true},
+		"housetrait:brobnar.giant":   {"Brobnar Giants", false}, // 10 of 11 giants
+		"typekeyword:creature.taunt": {"Creatures with Taunt", true},
+	} {
+		i, ok := cat.Index(key)
+		if !ok {
+			t.Errorf("no %s", key)
+
+			continue
+		}
+
+		c := cat.Categories[i]
+		if c.Value != want.label || category.Answerable(c) != want.answer || len(c.Parents) != 2 {
+			t.Errorf(
+				"%s = %q answer %v parents %v",
+				key,
+				c.Value,
+				category.Answerable(c),
+				c.Parents,
+			)
+		}
+	}
+
+	if i, ok := cat.Index("housetype:logos.creature"); ok {
+		p := cat.Categories[i].Parents
+		if cat.Categories[p[0]].Key != "house:logos" ||
+			cat.Categories[p[1]].Key != "type:creature" {
+			t.Errorf("parents = %v", p)
+		}
+	}
+}
+
+func TestPrintedIn(t *testing.T) {
+	c := realCards()[0] // Orb of Wonder: World's Collide, Mass Mutation, Dark Tidings.
+	cat := category.Build(&card.Dataset{Cards: []card.Card{c}})
+
+	for _, set := range []string{"worldscollide", "massmutation", "darktidings"} {
+		if _, ok := cat.Index("printedin:" + set); !ok {
+			t.Errorf("no printedin:%s", set)
+		}
+	}
+}
+
+func TestPlural(t *testing.T) {
+	for in, want := range map[string]string{
+		"Human": "Humans", "Horseman": "Horsemen", "Thief": "Thieves", "Elf": "Elves",
+		"Witch": "Witches", "Faerie": "Faeries", "AI": "AIs", "Creature": "Creatures",
+	} {
+		if got := category.Plural(in); got != want {
+			t.Errorf("Plural(%q) = %q, want %q", in, got, want)
 		}
 	}
 }

@@ -101,6 +101,10 @@ const (
 	Connected        Family = "connected"
 	PowerShape       Family = "powershape"
 	Character        Family = "character"
+	PrintedIn        Family = "printedin"
+	HouseType        Family = "housetype"
+	HouseTrait       Family = "housetrait"
+	TypeKeyword      Family = "typekeyword"
 	FirstLetter      Family = "firstletter"
 )
 
@@ -126,6 +130,9 @@ var Families = []FamilyInfo{
 	{Aember, Medium},
 	{Enhance, Medium},
 	{RulesTerm, Medium},
+	{HouseType, Medium},
+	{HouseTrait, Medium},
+	{TypeKeyword, Medium},
 	{FirstSet, Hard},
 	{Rarity, Hard},
 	{Anomaly, Hard},
@@ -148,6 +155,7 @@ var Families = []FamilyInfo{
 	{ReprintedAnomaly, VeryHard},
 	{Connected, VeryHard},
 	{Character, VeryHard},
+	{PrintedIn, VeryHard},
 }
 
 // TierOf returns the tier of a family.
@@ -188,6 +196,9 @@ type Category struct {
 	// NoAnswer is true for a category that counts for uniqueness but is
 	// never an answer.
 	NoAnswer bool
+	// Parents are the two category indexes of a compound category, such as
+	// "House: Logos" and "Type: Creature" for "Logos creatures".
+	Parents []int
 }
 
 // Catalog is every entry and every category of a dataset.
@@ -209,6 +220,8 @@ type fact struct {
 	family Family
 	value  string
 	label  string
+	// parents are the keys of the two categories of a compound.
+	parents []string
 }
 
 // Build makes the catalog of a dataset.
@@ -292,6 +305,8 @@ func Build(ds *card.Dataset) *Catalog {
 			c.ByEntry[m] = append(c.ByEntry[m], idx)
 		}
 	}
+
+	c.linkCompounds(info)
 
 	return c
 }
@@ -413,6 +428,10 @@ func (c *Catalog) facts(e Entry, shared map[string]string) []fact {
 
 	if l, ok := firstLetter(cd.Title); ok {
 		add(FirstLetter, l, strings.ToUpper(l))
+	}
+
+	for _, s := range printedSets(cd) {
+		add(PrintedIn, s, c.setName(s))
 	}
 
 	if cd.Printings[0].Set != "" {
@@ -543,6 +562,8 @@ func (c *Catalog) cardFacts(cd *card.Card) []fact {
 		add(Mentions, "", "")
 	}
 
+	out = append(out, c.compoundFacts(cd.House, cd.Type, cd.Traits, cd.Keywords)...)
+
 	slices.SortFunc(out, func(a, b fact) int {
 		return strings.Compare(string(a.family)+":"+a.value, string(b.family)+":"+b.value)
 	})
@@ -611,4 +632,17 @@ func reprintedAnomaly(cd *card.Card) bool {
 	}
 
 	return anomaly && plain
+}
+
+// printedSets returns each set that printed the card, once, oldest first.
+func printedSets(cd *card.Card) []string {
+	var out []string
+
+	for _, p := range cd.Printings {
+		if p.Set != "" && !slices.Contains(out, p.Set) {
+			out = append(out, p.Set)
+		}
+	}
+
+	return out
 }

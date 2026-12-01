@@ -15,9 +15,9 @@ type rulesTerm struct {
 }
 
 // rulesTerms are the rules terms. They leave out the keywords, which the
-// keyword family covers. "destroy", "discard" and "for each" are on so many
-// cards that they are broad: they count for uniqueness but are never an
-// answer (see Broad).
+// keyword family covers. "destroy", "discard" and "for each" are on many
+// cards; they are answers like any other category, and the scoring treats
+// them as broad.
 var rulesTerms = []rulesTerm{
 	term("archive", "Archive", `\barchiv(e|es|ed|ing)\b`),
 	term("purge", "Purge", `\bpurg(e|es|ed|ing)\b`),
@@ -94,34 +94,16 @@ const BigPower = 8
 // ReprintSets is how many sets a card needs for "Printed in 7+ sets".
 const ReprintSets = 7
 
-// BroadSize is the size from which a category of the capped families is
-// never an answer. It still counts for uniqueness.
-const BroadSize = 400
-
-// capped are the families whose broad categories are never an answer.
-var capped = map[Family]bool{
-	Enhance:          true,
-	Special:          true,
-	RulesTerm:        true,
-	Mentions:         true,
-	Rank:             true,
-	HouseTitle:       true,
-	FlavorSpeaker:    true,
-	Reprinted:        true,
-	ReprintedAnomaly: true,
-	Connected:        true,
-	PowerShape:       true,
-}
-
 // MinFirstLetter is how many cards a first letter needs to be an answer.
 const MinFirstLetter = 10
 
-// Answerable reports whether a category can be an answer by its size: a
-// category of a capped family with more than BroadSize cards cannot.
+// Answerable reports whether a category can be an answer. A category that
+// only counts for uniqueness (NoAnswer) cannot, and a first letter needs
+// MinFirstLetter cards. A big category can: the scoring treats it as broad.
 func Answerable(c Category) bool {
 	if c.Family == FirstLetter && len(c.Members) < MinFirstLetter {
 		return false
 	}
 
-	return !c.NoAnswer && (!capped[c.Family] || len(c.Members) <= BroadSize)
+	return !c.NoAnswer
 }
