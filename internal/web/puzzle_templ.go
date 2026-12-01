@@ -1353,7 +1353,7 @@ func result(g GameView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "\" data-on:click=\"chains.share(el)\">Share</button><form method=\"post\" action=\"/random\"><button type=\"submit\">Random puzzle</button></form></div><p class=\"share-status\" role=\"status\"></p>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 118, "\" data-on:click=\"chains.share(el)\">Share</button><form method=\"post\" action=\"/random\"><button type=\"submit\">Random day</button></form></div><p class=\"share-status\" role=\"status\"></p>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1659,7 +1659,7 @@ func helpDialog() templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 147, "</button><h2>How to play</h2><ul><li>Find 4 groups of 4 cards. Each group shares one thing, such as a house, a power, an artist or a word in the title.</li><li>Tap 4 cards, then tap Submit. You can make 4 mistakes.</li><li><strong>One away</strong> means 3 of your 4 cards are in the same group.</li><li>Each puzzle has exactly one answer. Some cards fit more than one group, so watch for red herrings!</li><li>Long-press a card, hover over it, or tap its i button to see the card.</li><li>Groups go from easy to very hard:</li></ul><ul class=\"tiers\"><li class=\"tier-yellow\">Easy: house, card type, a word in the title</li><li class=\"tier-green\">Medium: trait, keyword, ability, power, armor, æmber</li><li class=\"tier-blue\">Hard: first set, rarity, anomaly, wordplay</li><li class=\"tier-purple\">Very hard: artist, alliteration, robots, idioms, puns</li></ul><p>A new puzzle starts every day at 00:00 UTC. Pick any day back to 2018-11-15 from the archive, or make a random puzzle.</p></div></dialog>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 147, "</button><h2>How to play</h2><ul><li>Find 4 groups of 4 cards. Each group shares one thing, such as a house, a power, an artist or a word in the title.</li><li>Tap 4 cards, then tap Submit. You can make 4 mistakes.</li><li><strong>One away</strong> means 3 of your 4 cards are in the same group.</li><li>Each puzzle has exactly one answer. Some cards fit more than one group, so watch for red herrings!</li><li>Long-press a card, hover over it, or tap its i button to see the card.</li><li>Groups go from easy to very hard:</li></ul><ul class=\"tiers\"><li class=\"tier-yellow\">Easy: house, card type, a word in the title</li><li class=\"tier-green\">Medium: trait, keyword, ability, power, armor, æmber</li><li class=\"tier-blue\">Hard: first set, rarity, anomaly, wordplay</li><li class=\"tier-purple\">Very hard: artist, alliteration, robots, idioms, puns</li></ul><p>A new puzzle starts every day at 00:00 UTC. Pick any day back to 2018-11-15 from the archive, or tap Random to play a random day.</p></div></dialog>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

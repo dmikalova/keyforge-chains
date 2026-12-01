@@ -25,6 +25,9 @@ type Config struct {
 	// DiscordWebhook is the webhook of the feedback form. Empty turns the
 	// form off.
 	DiscordWebhook string
+	// PregenAccount is the email of the scheduler service account that may
+	// call the pregen route. Empty turns the route off.
+	PregenAccount string
 	// DatasetURL is the pointer file of the card dataset. DATASET_URL in the
 	// environment sets it.
 	DatasetURL string
@@ -36,6 +39,7 @@ type Config struct {
 type secrets struct {
 	DatabaseURLTransaction string `json:"DATABASE_URL_TRANSACTION"`
 	DiscordWebhook         string `json:"DISCORD_WEBHOOK"`
+	PregenServiceAccount   string `json:"PREGEN_SERVICE_ACCOUNT"`
 }
 
 // Load reads the mounted secret and the environment, then validates both.
@@ -63,6 +67,7 @@ func Load(path string) (Config, error) {
 	cfg := Config{
 		DatabaseURL:    s.DatabaseURLTransaction,
 		DiscordWebhook: strings.TrimSpace(s.DiscordWebhook),
+		PregenAccount:  strings.TrimSpace(s.PregenServiceAccount),
 		DatasetURL:     os.Getenv("DATASET_URL"),
 		Port:           os.Getenv("PORT"),
 	}

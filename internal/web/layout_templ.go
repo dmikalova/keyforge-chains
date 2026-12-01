@@ -248,7 +248,7 @@ func header(feedback bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<header class=\"top\"><div class=\"brand\"><a class=\"home\" href=\"https://keyforge.cards\" title=\"keyforge.cards\"><img src=\"/favicon.svg\" alt=\"keyforge.cards\" width=\"28\" height=\"28\"></a> <a class=\"name\" href=\"/\">KeyForge Chains</a></div><nav class=\"actions\"><form method=\"post\" action=\"/random\"><button type=\"submit\" title=\"Make a random puzzle\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "<header class=\"top\"><div class=\"brand\"><a class=\"home\" href=\"https://keyforge.cards\" title=\"keyforge.cards\"><img src=\"/favicon.svg\" alt=\"keyforge.cards\" width=\"28\" height=\"28\"></a> <a class=\"name\" href=\"/\">KeyForge Chains</a></div><nav class=\"actions\"><form method=\"post\" action=\"/random\"><button type=\"submit\" title=\"Play a random day\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

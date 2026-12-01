@@ -225,7 +225,7 @@ templ result(g GameView) {
 		<div class="controls">
 			<button type="button" class="primary" data-share={ g.Share } data-on:click="chains.share(el)">Share</button>
 			<form method="post" action="/random">
-				<button type="submit">Random puzzle</button>
+				<button type="submit">Random day</button>
 			</form>
 		</div>
 		<p class="share-status" role="status"></p>
@@ -302,7 +302,7 @@ templ helpDialog() {
 				<li class="tier-blue">Hard: first set, rarity, anomaly, wordplay</li>
 				<li class="tier-purple">Very hard: artist, alliteration, robots, idioms, puns</li>
 			</ul>
-			<p>A new puzzle starts every day at 00:00 UTC. Pick any day back to 2018-11-15 from the archive, or make a random puzzle.</p>
+			<p>A new puzzle starts every day at 00:00 UTC. Pick any day back to 2018-11-15 from the archive, or tap Random to play a random day.</p>
 		</div>
 	</dialog>
 }

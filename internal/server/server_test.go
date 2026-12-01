@@ -24,6 +24,8 @@ type fakeStore struct {
 	mu      sync.Mutex
 	puzzles map[string]puzzle.Puzzle
 	stats   map[string]store.Stats
+	// order lists the days in the order they were stored.
+	order   []string
 	records int
 }
 
@@ -54,6 +56,7 @@ func (f *fakeStore) ClaimDay(
 	f.mu.Lock()
 	if _, ok := f.puzzles[id]; !ok {
 		f.puzzles[id] = puzzle.Puzzle{ID: id, Day: d, Dataset: ds, Content: c}
+		f.order = append(f.order, id)
 	}
 	f.mu.Unlock()
 
@@ -205,31 +208,66 @@ func TestPageHidesTheAnswer(t *testing.T) {
 	}
 }
 
-func TestRandom(t *testing.T) {
+func TestRandomGoesToARandomDay(t *testing.T) {
 	ts, fs := newTestServer(t)
 
 	client := ts.Client()
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 
-	resp, err := client.Post(ts.URL+"/random", "", nil)
-	if err != nil {
+	days := map[string]bool{}
+
+	for range 40 {
+		resp, err := client.Post(ts.URL+"/random", "", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_ = resp.Body.Close()
+
+		loc := resp.Header.Get("Location")
+		day, ok := strings.CutPrefix(loc, "/d/")
+
+		d, valid := puzzle.ParseDay(day)
+		if resp.StatusCode != http.StatusSeeOther || !ok || !valid ||
+			d.Before(puzzle.Epoch) || d.After(puzzle.Today(now)) {
+			t.Fatalf("POST /random = %d %q", resp.StatusCode, loc)
+		}
+
+		days[day] = true
+	}
+
+	if len(days) < 30 {
+		t.Errorf("40 random days gave only %d days", len(days))
+	}
+
+	if len(fs.puzzles) != 0 {
+		t.Errorf("POST /random stored %d puzzles", len(fs.puzzles))
+	}
+}
+
+// TestStoredRandomPuzzles checks that the random puzzles stored before
+// Random went to a random day still open.
+func TestStoredRandomPuzzles(t *testing.T) {
+	ts, fs := newTestServer(t)
+	get(t, ts, "/d/2018-11-15")
+
+	id := puzzle.NewID()
+	if err := fs.CreateRandom(
+		context.Background(),
+		id,
+		"v1",
+		fs.puzzles["2018-11-15"].Content,
+	); err != nil {
 		t.Fatal(err)
 	}
 
-	_ = resp.Body.Close()
-
-	loc := resp.Header.Get("Location")
-	if resp.StatusCode != http.StatusSeeOther || !strings.HasPrefix(loc, "/p/") {
-		t.Fatalf("POST /random = %d %q", resp.StatusCode, loc)
-	}
-
-	if _, ok := fs.puzzles[strings.TrimPrefix(loc, "/p/")]; !ok {
-		t.Error("the random puzzle was not stored")
-	}
-
-	code, body := get(t, ts, loc)
+	code, body := get(t, ts, "/p/"+id)
 	if code != http.StatusOK || !strings.Contains(body, "Random puzzle") {
-		t.Errorf("GET %s = %d", loc, code)
+		t.Errorf("GET /p/%s = %d", id, code)
+	}
+
+	if resp := head(t, ts, "/og/p/"+id+".png"); resp.StatusCode != http.StatusOK {
+		t.Errorf("GET /og/p/%s.png = %d", id, resp.StatusCode)
 	}
 }
 
@@ -344,23 +382,3 @@ func TestNoData(t *testing.T) {
 type emptySource struct{}
 
 func (emptySource) Current() *catalog.Snapshot { return nil }
-
-func TestRandomRateLimit(t *testing.T) {
-	l := newLimiter(time.Minute, 2)
-
-	got := []bool{l.allow("a", 1, now), l.allow("a", 1, now), l.allow("a", 1, now)}
-	if !got[0] || !got[1] || got[2] {
-		t.Errorf("the limiter answered %v, want true, true, false", got)
-	}
-
-	if !l.allow("b", 1, now) {
-		t.Error("the limiter is not per client")
-	}
-
-	r := httptest.NewRequest(http.MethodGet, "/", nil)
-	r.Header.Set("X-Forwarded-For", "1.2.3.4, 5.6.7.8")
-
-	if ip := clientIP(r); ip != "5.6.7.8" {
-		t.Errorf("clientIP = %q", ip)
-	}
-}

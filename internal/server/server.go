@@ -17,6 +17,7 @@ import (
 	"github.com/a-h/templ"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
+	"google.golang.org/api/idtoken"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/game"
@@ -35,7 +36,6 @@ type Store interface {
 		dataset string,
 		c puzzle.Content,
 	) (puzzle.Puzzle, error)
-	CreateRandom(ctx context.Context, id, dataset string, c puzzle.Content) error
 	Record(ctx context.Context, id string, p store.Play) (store.Stats, error)
 	Stats(ctx context.Context, id string) (store.Stats, error)
 }
@@ -53,15 +53,14 @@ type Options struct {
 	Logger *slog.Logger
 	// Now is the clock. Nil means time.Now.
 	Now func() time.Time
+	// PregenAccount is the email of the scheduler service account that may
+	// call POST /internal/pregen. Empty turns the route off.
+	PregenAccount string
+	// ValidateToken checks an ID token. Nil means idtoken.Validate.
+	ValidateToken TokenValidator
 }
 
-// Limits on what one client can make. Each instance counts on its own.
 const (
-	// Random puzzles: a burst of 20, then one every 6 seconds.
-	randomEvery = 6 * time.Second
-	randomBurst = 20
-	// idAttempts is how often a random puzzle redraws a taken ID.
-	idAttempts   = 3
 	queryTimeout = 10 * time.Second
 	// maxCached bounds the puzzle cache. A stored puzzle never changes, so
 	// the cache never goes stale.
@@ -77,7 +76,8 @@ type Server struct {
 	log      *slog.Logger
 	now      func() time.Time
 
-	random *limiter
+	pregenAccount string
+	validate      TokenValidator
 
 	mu      sync.RWMutex
 	puzzles map[string]*puzzle.Puzzle
@@ -88,18 +88,23 @@ type Server struct {
 // New returns a Server.
 func New(o Options) *Server {
 	s := &Server{
-		store:    o.Store,
-		catalog:  o.Catalog,
-		feedback: o.Feedback,
-		og:       o.OG,
-		log:      o.Logger,
-		now:      o.Now,
-		random:   newLimiter(randomEvery, randomBurst),
-		puzzles:  map[string]*puzzle.Puzzle{},
+		store:         o.Store,
+		catalog:       o.Catalog,
+		feedback:      o.Feedback,
+		og:            o.OG,
+		log:           o.Logger,
+		now:           o.Now,
+		pregenAccount: o.PregenAccount,
+		validate:      o.ValidateToken,
+		puzzles:       map[string]*puzzle.Puzzle{},
 	}
 
 	if s.now == nil {
 		s.now = time.Now
+	}
+
+	if s.validate == nil {
+		s.validate = idtoken.Validate
 	}
 
 	if s.log == nil {
@@ -126,7 +131,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.today)
 	mux.HandleFunc("GET /d/{day}", s.day)
 	mux.HandleFunc("GET /p/{id}", s.randomPuzzle)
-	mux.HandleFunc("POST /random", s.newRandom)
+	mux.HandleFunc("POST /random", s.randomDay)
+	mux.HandleFunc("POST /internal/pregen", s.pregen)
 	mux.HandleFunc("POST /guess", s.guess)
 	mux.HandleFunc("GET /calendar", s.calendar)
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
@@ -339,43 +345,14 @@ func (s *Server) randomPuzzle(w http.ResponseWriter, r *http.Request) {
 	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, web.CalendarFor(time.Time{}, today), r)))
 }
 
-func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
-	if !s.random.allow(clientIP(r), 1, s.now()) {
-		http.Error(
-			w,
-			"Too many new puzzles. Wait a minute and try again.",
-			http.StatusTooManyRequests,
-		)
+// randomDay redirects to the puzzle of a random day, from puzzle #1 to today,
+// each day as likely. It makes no puzzle itself: the day page makes an
+// unseen day's puzzle on its first view, as for any day.
+func (s *Server) randomDay(w http.ResponseWriter, r *http.Request) {
+	days := puzzle.Number(s.todayDate())
+	d := puzzle.Epoch.AddDate(0, 0, rand.IntN(days))
 
-		return
-	}
-
-	c, dataset, err := s.generate(nil)
-	if err != nil {
-		s.fail(w, "make a random puzzle", err)
-
-		return
-	}
-
-	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
-	defer cancel()
-
-	for range idAttempts {
-		id := puzzle.NewID()
-
-		err = s.store.CreateRandom(ctx, id, dataset, c)
-		if err == nil {
-			http.Redirect(w, r, "/p/"+id, http.StatusSeeOther)
-
-			return
-		}
-
-		if !errors.Is(err, store.ErrIDTaken) {
-			break
-		}
-	}
-
-	s.fail(w, "store a random puzzle", err)
+	http.Redirect(w, r, web.DayURL(d.Format(puzzle.DateLayout)), http.StatusSeeOther)
 }
 
 // guessSignals are the Datastar signals of the puzzle page.
@@ -396,7 +373,7 @@ func (s *Server) guess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !validID(in.Puzzle) || len(in.Guesses) > game.MaxGuesses {
+	if !s.validID(in.Puzzle) || len(in.Guesses) > game.MaxGuesses {
 		http.Error(w, "bad request", http.StatusBadRequest)
 
 		return
@@ -500,9 +477,10 @@ func status(st *game.State) string {
 }
 
 // validID reports whether id is a day or a random puzzle ID.
-func validID(id string) bool {
-	if _, ok := puzzle.ParseDay(id); ok {
-		return true
+func (s *Server) validID(id string) bool {
+	if d, ok := puzzle.ParseDay(id); ok {
+		// A future day can be stored ahead, but no one sees it early.
+		return !d.Before(puzzle.Epoch) && !d.After(s.todayDate())
 	}
 
 	return puzzle.ValidRandomID(id)

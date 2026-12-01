@@ -332,13 +332,12 @@ func (c *checker) lose() {
 	c.open("/")
 	c.expect("today renders", c.count(".grid .tile") == 16, strconv.Itoa(c.count(".grid .tile")))
 
-	c.jsClick(`.actions form button`)
-	c.wait(1500 * time.Millisecond)
+	c.randomDay()
 
-	url := c.eval(`location.pathname`)
-	c.expect("random puzzle URL", strings.HasPrefix(url, "/p/"), url)
+	// A day that the win check did not play.
+	c.open("/d/" + loseDay)
 
-	a := c.answer(strings.TrimPrefix(url, "/p/"))
+	a := c.answer(loseDay)
 
 	for i := range 4 {
 		var pos []int
@@ -383,7 +382,7 @@ func (c *checker) calendar(day string, played bool) {
 }
 
 // live checks a deployed site without the database: the pages render, and a
-// random puzzle plays to its end with guesses of the first 4 cards left.
+// random day takes 3 guesses of the first cards left, which cannot end it.
 func (c *checker) live(day string) {
 	for _, path := range []string{"/", "/d/" + day} {
 		c.open(path)
@@ -398,10 +397,12 @@ func (c *checker) live(day string) {
 	c.wait(2500 * time.Millisecond)
 
 	url := c.eval(`location.pathname`)
-	c.expect("random puzzle URL", strings.HasPrefix(url, "/p/"), url)
+	c.expect("random day URL", strings.HasPrefix(url, "/d/"), url)
 	c.shot("live-random")
 
-	for i := 0; i < 8 && c.count(".result") == 0; i++ {
+	// 3 guesses cannot end a game, so the live check adds no play to the
+	// totals of a real day.
+	for i := 0; i < 3 && c.count(".result") == 0; i++ {
 		pos := c.eval(
 			`[...document.querySelectorAll('.grid .tile')].map(t => t.dataset.pos).filter((_, j, a) => j < 3 || j === 3 + (` +
 				strconv.Itoa(
@@ -424,9 +425,13 @@ func (c *checker) live(day string) {
 		}
 	}
 
-	c.expect("the game ends", c.count(".result") == 1, c.text(".result h2"))
-	c.expect("all groups shown", c.count("#game .row") == 4, strconv.Itoa(c.count("#game .row")))
-	c.shot("live-end")
+	c.expect("the game goes on", c.count(".result") == 0, c.text(".toast"))
+	c.expect(
+		"the history has the guesses",
+		c.count(".history li") >= 1,
+		strconv.Itoa(c.count(".history li")),
+	)
+	c.shot("live-guesses")
 	c.calendar(day, false)
 }
 
@@ -590,4 +595,24 @@ func (c *checker) history(a content) {
 	marks := c.count(".history .odd, .history [data-odd]")
 	c.expect("history marks no odd card", marks == 0, strconv.Itoa(marks))
 	c.noSideScroll("history")
+}
+
+// loseDay is the day that the lose check plays. It is not the day of the win
+// check, so its progress starts fresh.
+const loseDay = "2018-11-16"
+
+// randomDay clicks Random and checks that it opens a day from puzzle #1 to
+// today, never a future day.
+func (c *checker) randomDay() {
+	c.jsClick(`.actions form button`)
+	c.wait(1500 * time.Millisecond)
+
+	url := c.eval(`location.pathname`)
+	day, ok := strings.CutPrefix(url, "/d/")
+
+	d, err := time.Parse(time.DateOnly, day)
+	today := time.Now().UTC().Truncate(24 * time.Hour)
+	c.expect("Random opens a past day", ok && err == nil &&
+		!d.Before(time.Date(2018, 11, 15, 0, 0, 0, 0, time.UTC)) && !d.After(today), url)
+	c.expect("the random day renders", c.count(".grid .tile")+c.count("#game .row") > 0, url)
 }
