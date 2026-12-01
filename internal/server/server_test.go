@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"html"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -197,7 +198,8 @@ func TestPageHidesTheAnswer(t *testing.T) {
 	game, _, _ := strings.Cut(body, `<div id="zooms">`)
 
 	for _, g := range p.Groups {
-		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(game, ">"+g.Label+"<") {
+		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(game, ">"+g.Label+"<") ||
+			strings.Contains(game, ">"+html.EscapeString(g.Label)+"<") {
 			t.Errorf("the page shows group %q", g.Label)
 		}
 	}
@@ -276,7 +278,8 @@ func TestGuessPlaysAGame(t *testing.T) {
 			ts,
 			map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": g.Cards[:]},
 		)
-		if code != http.StatusOK || !strings.Contains(body, g.Label) {
+		// templ escapes a quote in a label, such as `Starts With "S"`.
+		if code != http.StatusOK || !strings.Contains(body, html.EscapeString(g.Label)) {
 			t.Fatalf("group %d: %d %s", gi, code, body)
 		}
 

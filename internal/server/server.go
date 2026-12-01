@@ -219,7 +219,7 @@ func (s *Server) dayPuzzle(ctx context.Context, d time.Time) (*puzzle.Puzzle, er
 			dataset string
 		)
 
-		c, dataset, err = s.generate()
+		c, dataset, err = s.generate(s.recentDays(ctx, d))
 		if err != nil {
 			return nil, err
 		}
@@ -238,19 +238,21 @@ func (s *Server) dayPuzzle(ctx context.Context, d time.Time) (*puzzle.Puzzle, er
 var errNoData = errors.New("the card data is not loaded yet")
 
 // generate makes a new puzzle from the current card data.
-func (s *Server) generate() (puzzle.Content, string, error) {
+// A random puzzle has no recent days, so it skips the cooldown.
+func (s *Server) generate(recent []puzzle.Content) (puzzle.Content, string, error) {
 	snap := s.catalog.Current()
 	if snap == nil {
 		return puzzle.Content{}, "", errNoData
 	}
 
-	c, rep, err := snap.Generator.Generate(newRNG())
+	c, rep, err := snap.Generator.GenerateWith(newRNG(), snap.Generator.Cooldown(recent))
 	if err != nil {
 		return c, "", err
 	}
 
 	s.log.Info("generated a puzzle",
-		"attempts", rep.Attempts, "candidates", rep.Candidates, "score", rep.Score)
+		"attempts", rep.Attempts, "candidates", rep.Candidates, "score", rep.Score,
+		"recent", len(recent), "cooldownIgnored", rep.CooldownIgnored)
 
 	return c, snap.Catalog.Version, nil
 }
@@ -329,7 +331,7 @@ func (s *Server) newRandom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	c, dataset, err := s.generate()
+	c, dataset, err := s.generate(nil)
 	if err != nil {
 		s.fail(w, "make a random puzzle", err)
 
@@ -565,4 +567,33 @@ func newRNG() *rand.Rand {
 func favicon(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	http.ServeFileFS(w, r, web.Static, "img/favicon.svg")
+}
+
+// cooldownDays is how many days before a day the cooldown looks at.
+const cooldownDays = 7
+
+// recentDays returns the stored puzzles of the days before d, for the
+// cooldown. A day with no stored puzzle is left out; it is not made.
+func (s *Server) recentDays(ctx context.Context, d time.Time) []puzzle.Content {
+	var out []puzzle.Content
+
+	for i := 1; i <= cooldownDays; i++ {
+		day := d.AddDate(0, 0, -i)
+		if day.Before(puzzle.Epoch) {
+			break
+		}
+
+		p, err := s.loadPuzzle(ctx, day.Format(puzzle.DateLayout))
+		if err != nil {
+			if !errors.Is(err, store.ErrNotFound) {
+				s.log.Warn("read a recent day for the cooldown", "error", err)
+			}
+
+			continue
+		}
+
+		out = append(out, p.Content)
+	}
+
+	return out
 }
