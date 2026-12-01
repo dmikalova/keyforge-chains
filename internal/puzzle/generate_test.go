@@ -140,64 +140,96 @@ func TestGenerateStopsAtTheTimeLimit(t *testing.T) {
 }
 
 func TestLabel(t *testing.T) {
+	cat := func(f category.Family, value string) category.Category {
+		return category.Category{Family: f, Key: string(f) + ":" + value, Value: value}
+	}
+
+	blasters := []string{"Frane’s Blaster", "Z-Ray Blaster", "Hallowed Blaster", "Gamma Blaster"}
+
+	// One label of each family, with the values that the catalog makes. A
+	// label is in sentence case; a name keeps its case.
 	tests := []struct {
 		cat    category.Category
 		titles []string
 		want   string
 	}{
-		{category.Category{Family: category.House, Value: "Dis"}, nil, "House: Dis"},
-		{category.Category{Family: category.Power, Value: "3"}, nil, "Power 3"},
-		{category.Category{Family: category.Aember, Value: "1"}, nil, "Æmber Bonus 1"},
-		{category.Category{Family: category.Artist, Value: "Fay Wu"}, nil, "Artist: Fay Wu"},
-		{category.Category{Family: category.Color}, nil, "Title Has A Color"},
-		{category.Category{Family: category.Pun}, nil, "Pun Title"},
+		{cat(category.House, "Dis"), nil, "House: Dis"},
+		{cat(category.Type, "Creature"), nil, "Type: Creature"},
+		{cat(category.TitleWord, "Blaster"), blasters, "___ Blaster"},
 		{
-			category.Category{Family: category.TitleWord, Value: "Blaster"},
-			[]string{"Frane’s Blaster", "Z-Ray Blaster", "Hallowed Blaster", "Gamma Blaster"},
-			"___ Blaster",
+			cat(category.TitleWord, "Key"),
+			[]string{"Bronze Key", "Silver Key", "Gold Key", "Iron Key"},
+			"___ Key",
 		},
 		{
-			category.Category{Family: category.TitleWord, Value: "Dark"},
+			cat(category.TitleWord, "Dark"),
 			[]string{"Dark Faerie", "Dark Minion", "Dark Wave", "Dark Discovery"},
 			"Dark ___",
 		},
 		{
-			category.Category{Family: category.TitleWord, Value: "Imp"},
+			cat(category.TitleWord, "Imp"),
 			[]string{"Dust Imp", "Imp-losion", "Bronze Key Imp", "Æmber Imp"},
-			`Title Has "Imp"`,
+			`Title has "Imp"`,
 		},
+		{cat(category.FirstLetter, "S"), nil, `Starts with "S"`},
+		{cat(category.Power, "3"), nil, "Power 3"},
+		{cat(category.Armor, "2"), nil, "Armor 2"},
+		{cat(category.Trait, "AI"), nil, "Trait: AI"},
+		{cat(category.Trait, "[REDACTED]"), nil, "Trait: [REDACTED]"},
+		{cat(category.Keyword, "Splash-attack"), nil, "Keyword: Splash-attack"},
+		{cat(category.Ability, "Before Fight"), nil, "Ability: Before Fight"},
+		{cat(category.Aember, "1"), nil, "Æmber bonus 1"},
+		{cat(category.Enhance, "Capture"), nil, "Enhance: Capture"},
+		{cat(category.RulesTerm, "Ready"), nil, "Rules text: Ready"},
+		{cat(category.PowerShape, "Big creatures (power 8+)"), nil, "Big creatures (power 8+)"},
+		{cat(category.HouseType, "Logos creatures"), nil, "Logos creatures"},
+		{cat(category.HouseTrait, "Sanctum Humans"), nil, "Sanctum Humans"},
+		{cat(category.TypeKeyword, "Creatures with Taunt"), nil, "Creatures with Taunt"},
+		{cat(category.FirstSet, "Call of the Archons"), nil, "First set: Call of the Archons"},
+		{cat(category.Rarity, "Rare"), nil, "Rarity: Rare"},
+		{cat(category.Anomaly, ""), nil, "Anomaly"},
+		{cat(category.Special, "Token creature"), nil, "Token creature"},
+		{cat(category.Rank, ""), nil, "Title has a rank or honorific"},
+		{cat(category.Number, ""), nil, "Title has a number"},
+		{cat(category.Color, ""), nil, "Title has a color"},
+		{cat(category.Animal, ""), nil, "Title has an animal"},
+		{cat(category.BodyPart, ""), nil, "Title has a body part"},
+		{cat(category.Weapon, ""), nil, "Title has a weapon"},
+		{cat(category.Artist, "VictorG.Art"), nil, "Artist: VictorG.Art"},
+		{cat(category.Artist, "Leandro de la Cruz"), nil, "Artist: Leandro de la Cruz"},
+		{cat(category.Alliteration, ""), nil, "Alliterative title"},
+		{cat(category.Robot, ""), nil, "Leetspeak name"},
+		{cat(category.Idiom, ""), nil, "Idiom or common phrase"},
+		{cat(category.Pun, ""), nil, "Pun title"},
+		{cat(category.Mentions, ""), nil, "Names another card"},
+		{cat(category.HouseTitle, ""), nil, "Title names a house"},
+		{cat(category.FlavorSpeaker, ""), nil, "Flavor quote with a speaker"},
+		{cat(category.Reprinted, ""), nil, "Printed in 7+ sets"},
+		{cat(category.ReprintedAnomaly, ""), nil, "Reprinted anomaly"},
 		{
-			category.Category{Family: category.Artist, Value: "Leandro de la Cruz"},
+			cat(category.Connected, "Cards that go together (Dr. Verokter)"),
 			nil,
-			"Artist: Leandro de la Cruz",
+			"Cards that go together (Dr. Verokter)",
 		},
-		{
-			category.Category{Family: category.Artist, Value: "VictorG.Art"},
-			nil,
-			"Artist: VictorG.Art",
-		},
-		{
-			category.Category{Family: category.FirstSet, Value: "Call of the Archons"},
-			nil,
-			"First Set: Call of the Archons",
-		},
-		{category.Category{Family: category.Trait, Value: "AI"}, nil, "Trait: AI"},
-		{
-			category.Category{Family: category.Keyword, Value: "splash-attack"},
-			nil,
-			"Keyword: Splash-attack",
-		},
-		{
-			category.Category{Family: category.TitleWord, Value: "key"},
-			[]string{"Bronze Key", "Silver Key", "Gold Key", "Iron Key"},
-			"___ Key",
-		},
+		{cat(category.Connected, "The Sins"), nil, "The Sins"},
+		{cat(category.Character, "Opie"), nil, "Opie is in the art"},
+		{cat(category.PrintedIn, "Vault Masters 2025"), nil, "Printed in Vault Masters 2025"},
 		{category.Category{Family: "mechanic", Key: "mechanic:x"}, nil, "mechanic:x"},
 	}
 
+	covered := map[category.Family]bool{}
+
 	for _, tt := range tests {
+		covered[tt.cat.Family] = true
+
 		if got := puzzle.Label(tt.cat, tt.titles); got != tt.want {
 			t.Errorf("Label(%s %q) = %q, want %q", tt.cat.Family, tt.cat.Value, got, tt.want)
+		}
+	}
+
+	for _, fi := range category.Families {
+		if !covered[fi.Family] {
+			t.Errorf("no label test for %s", fi.Family)
 		}
 	}
 }

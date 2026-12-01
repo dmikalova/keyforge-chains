@@ -260,7 +260,13 @@ The user was asleep. These decisions were made without a question.
   card on purpose in at most 1 group, and its other picks leave out cards of
   the other answers.
 - **No simple near misses** (power plus or minus 1, art studios).
-- **Labels keep their casing** for now.
+- **Labels are in sentence case.** Only the first letter is a capital. A name
+  keeps its own case: house, trait and set names from the dataset labels,
+  artists, card titles, characters, keywords and rules terms. Examples:
+  "Opie is in the art", `Starts with "S"`, "Rules text: Ready", "Logos
+  creatures", "Creatures with Taunt", "Printed in Vault Masters 2025", "___
+  Key", "Trait: AI". This replaces the rule of a762d48, which made every word
+  a capital. `TestLabel` has a label of each family.
 
 On 320 sample puzzles: a compound group is in 19.1% of puzzles. A puzzle has
 0.13 red herrings and 0.66 compound near misses on average (3.5 in a puzzle
@@ -328,7 +334,7 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
 - **Character in the art** is a Go map in `internal/category/words.go`. To
   add a character, add its name and 4 or more titles as printed. The
   hand-list test checks every title against the dataset. The label is
-  "<Name> Is In The Art".
+  "<Name> is in the art".
 - **Robot names** are now "Leetspeak name".
 
 ### Reprinted anomalies
@@ -339,7 +345,7 @@ The counts are categories with 4 or more cards on dataset 21f1de76bec9.
 - "Anomaly" is now the 7 cards that exist only as anomalies. 7 cards are
   enough for a group with its red herring.
 - "First set" is still the oldest set of the card overall, so Orb of Wonder
-  is "First Set: World's Collide". The zoom shows the first set when it is not
+  is "First set: World's Collide". The zoom shows the first set when it is not
   the set on the card.
 - Stored puzzles keep their printings.
 
@@ -402,9 +408,8 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
   categories with 4 or more cards.
 - A shared title word shows as a title prints it, with a capital first
   letter: "___ Key", never "key".
-- Each word of a generated label starts with a capital letter, for example
-  "Title Has A Color" and "Æmber Bonus 1". A set name and an artist name keep
-  their own case: "First Set: Call of the Archons", "Artist: VictorG.Art".
+- Labels were Title Case from a762d48 until the sentence case of the second
+  batch (see "Revisions").
 - Trait labels come from `labels.traits` in the dataset, as houses and types
   do, with a capital first letter when the dataset has no entry. So the data
   fixes a name such as "AI", and Chains needs no code change.

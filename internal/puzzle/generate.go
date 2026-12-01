@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/dmikalova/keyforge-data/card"
 
@@ -654,21 +656,17 @@ func (g *Generator) copyCard(e int, p *card.Printing) Card {
 }
 
 // Label returns the label of a group: its category with the group's titles.
-// Each word starts with a capital letter, except in a set name and an artist
-// name, which keep their own case.
+// A label is in sentence case: the first letter is a capital, and a name
+// (house, trait, set, artist, card title, keyword) keeps its own case.
 func Label(c category.Category, titles []string) string {
-	switch c.Family {
-	case category.FirstSet:
-		return "First Set: " + c.Value
-	case category.Artist:
-		return "Artist: " + c.Value
+	l, ok := label(c, titles)
+	if !ok {
+		return c.Key
 	}
 
-	if l, ok := label(c, titles); ok {
-		return category.Capitalize(l)
-	}
+	r, n := utf8.DecodeRuneInString(l)
 
-	return c.Key
+	return string(unicode.ToUpper(r)) + l[n:]
 }
 
 // label returns the label of a family before the capitals. ok is false for a
@@ -705,6 +703,10 @@ func label(c category.Category, titles []string) (string, bool) {
 		return "Armor " + c.Value, true
 	case category.Aember:
 		return "Æmber bonus " + c.Value, true
+	case category.FirstSet:
+		return "First set: " + c.Value, true
+	case category.Artist:
+		return "Artist: " + c.Value, true
 	case category.Rarity:
 		return "Rarity: " + c.Value, true
 	case category.Enhance:
