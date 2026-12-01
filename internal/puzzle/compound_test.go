@@ -53,3 +53,233 @@ func TestConflicts(t *testing.T) {
 		}
 	}
 }
+
+func TestPrintedInBlocks(t *testing.T) {
+	for _, f := range []category.Family{category.Rarity, category.Artist, category.FirstSet, category.Reprinted} {
+		if !conflicts(category.PrintedIn, []category.Family{f}) ||
+			!conflicts(f, []category.Family{category.PrintedIn}) {
+			t.Errorf("Printed in and %s can share a puzzle", f)
+		}
+	}
+}
+
+func TestBleedTier(t *testing.T) {
+	members := func(n int) []int { return make([]int, n) }
+
+	tests := []struct {
+		cat  category.Category
+		tier category.Tier
+		ok   bool
+	}{
+		{
+			category.Category{Family: category.Trait, Key: "trait:krxix", Members: members(5)},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{Family: category.Trait, Key: "trait:human", Members: members(210)},
+			0,
+			false,
+		},
+		{
+			category.Category{Family: category.Keyword, Key: "keyword:omega", Members: members(12)},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.Keyword,
+				Key:     "keyword:elusive",
+				Members: members(160),
+			},
+			0,
+			false,
+		},
+		{
+			category.Category{
+				Family:  category.RulesTerm,
+				Key:     "rulesterm:search",
+				Members: members(23),
+			},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{Family: category.Enhance, Key: "enhance:draw", Members: members(25)},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.HouseTrait,
+				Key:     "housetrait:mars.pilot",
+				Members: members(4),
+			},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.PrintedIn,
+				Key:     "printedin:callofthearchons",
+				Members: members(370),
+			},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.PrintedIn,
+				Key:     "printedin:vaultmasters2023",
+				Members: members(381),
+			},
+			0,
+			false,
+		},
+		{
+			category.Category{
+				Family:  category.Connected,
+				Key:     "connected:x",
+				Value:   "The Shards",
+				Members: members(7),
+			},
+			category.Hard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.Connected,
+				Key:     "connected:y",
+				Value:   "The Sins",
+				Members: members(7),
+			},
+			0,
+			false,
+		},
+		{
+			category.Category{
+				Family:  category.Rarity,
+				Key:     "rarity:special",
+				Members: members(600),
+			},
+			category.VeryHard,
+			true,
+		},
+		{
+			category.Category{Family: category.Rarity, Key: "rarity:rare", Members: members(900)},
+			0,
+			false,
+		},
+		{
+			category.Category{Family: category.Rank, Key: "rank", Members: members(48)},
+			category.VeryHard,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.FirstLetter,
+				Key:     "firstletter:j",
+				Members: members(15),
+			},
+			category.Medium,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.FirstLetter,
+				Key:     "firstletter:s",
+				Members: members(321),
+			},
+			0,
+			false,
+		},
+		{
+			category.Category{
+				Family:  category.TitleWord,
+				Key:     "titleword:pixie",
+				Members: members(5),
+			},
+			category.Medium,
+			true,
+		},
+		{
+			category.Category{
+				Family:  category.TitleWord,
+				Key:     "titleword:officer",
+				Members: members(18),
+			},
+			0,
+			false,
+		},
+		{
+			category.Category{Family: category.House, Key: "house:dis", Members: members(5)},
+			0,
+			false,
+		},
+	}
+
+	for _, tt := range tests {
+		tier, ok := bleedTier(tt.cat)
+		if ok != tt.ok || (ok && tier != tt.tier) {
+			t.Errorf(
+				"bleedTier(%s, %d cards) = %v %v, want %v %v",
+				tt.cat.Key,
+				len(tt.cat.Members),
+				tier,
+				ok,
+				tt.tier,
+				tt.ok,
+			)
+		}
+	}
+}
+
+func TestSameMeaning(t *testing.T) {
+	pr := []card.Printing{{Set: "s", Number: "1", Image: "x.webp"}}
+
+	var cards []card.Card
+	for _, tr := range []string{"weapon", "beast", "knight", "human"} {
+		for j := range 4 {
+			cards = append(cards, card.Card{
+				ID: tr + string(
+					rune('a'+j),
+				),
+				Title:     tr + string(rune('a'+j)) + " Sword Bear",
+				House:     "brobnar",
+				Type:      "creature",
+				Traits:    []string{tr},
+				Printings: pr,
+			})
+		}
+	}
+
+	g := NewGenerator(
+		category.Build(&card.Dataset{Cards: cards, Labels: map[string]map[string]string{}}),
+	)
+	idx := func(key string) int {
+		k, ok := g.cat.Index(key)
+		if !ok {
+			t.Fatalf("no %s", key)
+		}
+
+		return k
+	}
+
+	tests := []struct {
+		a, b string
+		want bool
+	}{
+		{"weapon", "trait:weapon", true},
+		{"weapon", "housetrait:brobnar.weapon", true},
+		{"animal", "trait:beast", true},
+		{"weapon", "trait:human", false},
+		{"animal", "trait:human", false},
+	}
+
+	for _, tt := range tests {
+		cats := [Groups]int{idx(tt.a), idx(tt.b), idx("trait:human"), idx("trait:human")}
+		if got := g.sameMeaning(cats); got != tt.want {
+			t.Errorf("sameMeaning(%s, %s) = %v", tt.a, tt.b, got)
+		}
+	}
+}

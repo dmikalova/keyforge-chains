@@ -94,6 +94,26 @@ func NewGenerator(cat *category.Catalog) *Generator {
 			weight: g.variety(cats),
 			single: len(cats) == 1,
 		})
+
+		// The obscure or famous categories of the family can also be groups
+		// of the tier next to it, at a lower weight.
+		bleed := map[category.Tier][]int{}
+
+		for _, k := range cats {
+			if t, ok := bleedTier(g.cat.Categories[k]); ok {
+				bleed[t] = append(bleed[t], k)
+			}
+		}
+
+		for t, bc := range bleed {
+			g.families[t] = append(g.families[t], familyChoice{
+				family: fi.Family,
+				cats:   bc,
+				weight: bleedWeight * g.variety(bc),
+				single: len(cats) == 1,
+				bled:   true,
+			})
+		}
 	}
 
 	return g
@@ -107,16 +127,20 @@ type familyChoice struct {
 	weight float64
 	// single is true for a family with one category, such as Idiom.
 	single bool
+	// bled is true for the categories of a family from another tier.
+	bled bool
 }
 
 // maxWeight caps the weight of a family, so a family with many categories,
 // such as Artist, does not take over its tier.
-const maxWeight = 16
+const maxWeight = 12
 
-// variety is the weight of a family: the square root of its number of
-// categories times the square root of its number of distinct cards, up to
-// maxWeight. A family with one category and few cards, such as Robot, gets
-// a low weight, so its few cards do not repeat often.
+// variety is the weight of a family: twice the square root of its number of
+// categories times the fourth root of its number of distinct cards, up to
+// maxWeight. A family with one category and few cards, such as Robot, gets a
+// low weight, so its few cards do not repeat often. The number of categories
+// counts more than the number of cards, so a family with few categories and
+// many cards, such as Rarity, does not take over its tier.
 func (g *Generator) variety(cats []int) float64 {
 	cards := map[int]bool{}
 
@@ -126,7 +150,7 @@ func (g *Generator) variety(cats []int) float64 {
 		}
 	}
 
-	return min(maxWeight, math.Sqrt(float64(len(cats)))*math.Sqrt(float64(len(cards))))
+	return min(maxWeight, 2*math.Sqrt(float64(len(cats)))*math.Pow(float64(len(cards)), 0.25))
 }
 
 // implied reports whether every card of an answer category is in the other
@@ -279,9 +303,13 @@ func (g *Generator) pickFamilies(rng *rand.Rand, opts Options) [Groups][]int {
 	var chosen []category.Family
 
 	for t, fams := range g.families {
+		// A family is in a puzzle once, in its home tier or bled into another.
 		allowed := slices.DeleteFunc(slices.Clone(fams), func(f familyChoice) bool {
-			return conflicts(f.family, chosen)
+			return slices.Contains(chosen, f.family) || conflicts(f.family, chosen)
 		})
+		if len(allowed) == 0 {
+			allowed = fams
+		}
 
 		choices := g.filter(allowed, opts)
 		if len(choices) == 0 {
@@ -305,8 +333,10 @@ var blocked = map[category.Family][]category.Family{
 	category.PowerShape:  {category.Power, category.Armor},
 	category.Power:       {category.PowerShape},
 	category.Armor:       {category.PowerShape},
-	category.PrintedIn:   {category.FirstSet, category.Reprinted},
+	category.PrintedIn:   {category.FirstSet, category.Reprinted, category.Rarity, category.Artist},
 	category.FirstSet:    {category.PrintedIn},
+	category.Rarity:      {category.PrintedIn},
+	category.Artist:      {category.PrintedIn},
 	category.Reprinted:   {category.PrintedIn},
 	category.HouseType:   {category.House, category.Type},
 	category.HouseTrait:  {category.House, category.Trait},
@@ -392,6 +422,10 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 
 	for t, cats := range fams {
 		c.cats[t] = cats[rng.IntN(len(cats))]
+	}
+
+	if g.sameMeaning(c.cats) {
+		return c, false
 	}
 
 	titles := map[string]bool{}
@@ -563,10 +597,9 @@ func (ev *evaluator) score(g *Generator, c *candidate, groups [Groups]uint16) in
 		}
 
 		for gi := range Groups {
-			answer := g.cat.Categories[c.cats[gi]]
 			if m&groups[gi] == groups[gi] && !g.implied(c.cats[gi], k) {
 				tier := g.cat.Categories[k].Tier
-				if tier < answer.Tier {
+				if tier < category.Tier(gi) {
 					score -= 6
 				} else {
 					score--
@@ -591,7 +624,7 @@ func (g *Generator) content(rng *rand.Rand, c candidate) Content {
 
 	for gi := range Groups {
 		cat := g.cat.Categories[c.cats[gi]]
-		gr := Group{Key: cat.Key, Family: cat.Family, Tier: cat.Tier}
+		gr := Group{Key: cat.Key, Family: cat.Family, Tier: category.Tier(gi)}
 
 		var titles []string
 
