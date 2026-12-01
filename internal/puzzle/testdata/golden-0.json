@@ -1,0 +1,360 @@
+{
+ "cards": [
+  {
+   "id": "card-024",
+   "title": "Master of 1",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "024",
+   "rarity": "Common",
+   "artist": "Dee Park",
+   "image": "fixture/024.webp"
+  },
+  {
+   "id": "card-034",
+   "title": "Grey Storm",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "knight"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "034",
+   "rarity": "Special",
+   "artist": "Eve Moreau",
+   "image": "fixture/034.webp"
+  },
+  {
+   "id": "card-159",
+   "title": "Lucky Charge",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "human"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "159",
+   "rarity": "Rare",
+   "artist": "Eve Moreau",
+   "image": "fixture/159.webp"
+  },
+  {
+   "id": "card-035",
+   "title": "Lucky Spider",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "4",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "035",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/035.webp"
+  },
+  {
+   "id": "card-015",
+   "title": "CALV-1N",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "3",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "015",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/015.webp"
+  },
+  {
+   "id": "card-039",
+   "title": "Brave Charge",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "039",
+   "rarity": "Rare",
+   "artist": "Ana Lopez",
+   "image": "fixture/039.webp"
+  },
+  {
+   "id": "card-026",
+   "title": "Master of 3",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "beast"
+   ],
+   "power": "6",
+   "armor": 1,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "026",
+   "rarity": "Common",
+   "artist": "Ana Lopez",
+   "image": "fixture/026.webp"
+  },
+  {
+   "id": "card-117",
+   "title": "Bold Bargain",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "117",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/117.webp"
+  },
+  {
+   "id": "card-173",
+   "title": "Iron Raven",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "173",
+   "rarity": "Rare",
+   "artist": "Cy Twombly",
+   "image": "fixture/173.webp"
+  },
+  {
+   "id": "card-259",
+   "title": "Crimson Spider",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "259",
+   "rarity": "Rare",
+   "artist": "Cy Twombly",
+   "image": "fixture/259.webp"
+  },
+  {
+   "id": "card-076",
+   "title": "Hidden Wolf",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "beast"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "076",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/076.webp"
+  },
+  {
+   "id": "card-229",
+   "title": "Crimson Imp",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "3",
+   "armor": 1,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "229",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/229.webp"
+  },
+  {
+   "id": "card-323",
+   "title": "Silent Scholar",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "4",
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "323",
+   "rarity": "Common",
+   "artist": "Ben Okafor",
+   "image": "fixture/323.webp"
+  },
+  {
+   "id": "card-145",
+   "title": "Mighty Sword",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "human"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "145",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/145.webp"
+  },
+  {
+   "id": "card-183",
+   "title": "Dark Charge",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "human"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "183",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/183.webp"
+  },
+  {
+   "id": "card-025",
+   "title": "Master of 2",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "5",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "025",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/025.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "type:artifact",
+   "family": "type",
+   "tier": 0,
+   "label": "Type: Artifact",
+   "cards": [
+    9,
+    10,
+    13,
+    14
+   ]
+  },
+  {
+   "key": "trait:thief",
+   "family": "trait",
+   "tier": 1,
+   "label": "Trait: Thief",
+   "cards": [
+    5,
+    8,
+    11,
+    12
+   ]
+  },
+  {
+   "key": "number",
+   "family": "number",
+   "tier": 2,
+   "label": "Title has a number",
+   "cards": [
+    0,
+    4,
+    6,
+    15
+   ]
+  },
+  {
+   "key": "artist:eve moreau",
+   "family": "artist",
+   "tier": 3,
+   "label": "Artist: Eve Moreau",
+   "cards": [
+    1,
+    2,
+    3,
+    7
+   ]
+  }
+ ]
+}

@@ -1,0 +1,363 @@
+{
+ "cards": [
+  {
+   "id": "card-285",
+   "title": "Brave Bear",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "4",
+   "armor": 2,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "285",
+   "rarity": "Special",
+   "artist": "Fay Wu",
+   "image": "fixture/285.webp"
+  },
+  {
+   "id": "card-032",
+   "title": "Iron Heart",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "demon"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "032",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/032.webp"
+  },
+  {
+   "id": "card-014",
+   "title": "B0-T",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "human"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "014",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/014.webp"
+  },
+  {
+   "id": "card-216",
+   "title": "Mighty Monk",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "3",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "216",
+   "rarity": "Special",
+   "artist": "Cy Twombly",
+   "image": "fixture/216.webp"
+  },
+  {
+   "id": "card-018",
+   "title": "T3R-35A",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "demon"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "018",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/018.webp"
+  },
+  {
+   "id": "card-016",
+   "title": "ANT1-10NY",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "robot"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "016",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/016.webp"
+  },
+  {
+   "id": "card-236",
+   "title": "Noble Witch",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "4",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "236",
+   "rarity": "Common",
+   "artist": "Dee Park",
+   "image": "fixture/236.webp"
+  },
+  {
+   "id": "card-310",
+   "title": "Grey Bargain",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "310",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/310.webp"
+  },
+  {
+   "id": "card-230",
+   "title": "Brave Blaster",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "230",
+   "rarity": "Rare",
+   "artist": "Cy Twombly",
+   "image": "fixture/230.webp"
+  },
+  {
+   "id": "card-117",
+   "title": "Bold Bargain",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "117",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/117.webp"
+  },
+  {
+   "id": "card-210",
+   "title": "Bold Bear",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "6",
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "210",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/210.webp"
+  },
+  {
+   "id": "card-015",
+   "title": "CALV-1N",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "3",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "015",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/015.webp"
+  },
+  {
+   "id": "card-206",
+   "title": "Noble Bargain",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "2",
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "206",
+   "rarity": "Rare",
+   "artist": "Fay Wu",
+   "image": "fixture/206.webp"
+  },
+  {
+   "id": "card-292",
+   "title": "Grey Hand",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "beast"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "292",
+   "rarity": "Rare",
+   "artist": "Cy Twombly",
+   "image": "fixture/292.webp"
+  },
+  {
+   "id": "card-035",
+   "title": "Lucky Spider",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "4",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "035",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/035.webp"
+  },
+  {
+   "id": "card-072",
+   "title": "Swift Bargain",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "4",
+   "armor": 1,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "072",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/072.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "titleword:bargain",
+   "family": "titleword",
+   "tier": 0,
+   "label": "___ Bargain",
+   "cards": [
+    7,
+    9,
+    12,
+    15
+   ]
+  },
+  {
+   "key": "typekeyword:creature.taunt",
+   "family": "typekeyword",
+   "tier": 1,
+   "label": "Creatures with Taunt",
+   "cards": [
+    0,
+    3,
+    6,
+    14
+   ]
+  },
+  {
+   "key": "set:callofthearchons",
+   "family": "set",
+   "tier": 2,
+   "label": "First set: Callofthearchons",
+   "cards": [
+    1,
+    8,
+    10,
+    13
+   ]
+  },
+  {
+   "key": "robot",
+   "family": "robot",
+   "tier": 3,
+   "label": "Leetspeak name",
+   "cards": [
+    2,
+    4,
+    5,
+    11
+   ]
+  }
+ ]
+}

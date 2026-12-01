@@ -1,0 +1,364 @@
+{
+ "cards": [
+  {
+   "id": "card-253",
+   "title": "Red Shard",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "253",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/253.webp"
+  },
+  {
+   "id": "card-136",
+   "title": "Golden Witch",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "5",
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "136",
+   "rarity": "Rare",
+   "artist": "Fay Wu",
+   "image": "fixture/136.webp"
+  },
+  {
+   "id": "card-247",
+   "title": "Brave Eye",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "1",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "247",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/247.webp"
+  },
+  {
+   "id": "card-161",
+   "title": "Red Tower",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "3",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "161",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/161.webp"
+  },
+  {
+   "id": "card-204",
+   "title": "Silent Raven",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "1",
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "204",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/204.webp"
+  },
+  {
+   "id": "card-025",
+   "title": "Master of 2",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "5",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "025",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/025.webp"
+  },
+  {
+   "id": "card-008",
+   "title": "Pour-tal",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "008",
+   "rarity": "Special",
+   "artist": "Cy Twombly",
+   "image": "fixture/008.webp"
+  },
+  {
+   "id": "card-306",
+   "title": "Wild Wolf",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "scientist"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "306",
+   "rarity": "Special",
+   "artist": "Dee Park",
+   "image": "fixture/306.webp"
+  },
+  {
+   "id": "card-080",
+   "title": "Dark Monk",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "mutant"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "080",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/080.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-131",
+   "title": "Swift Shard",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "131",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/131.webp"
+  },
+  {
+   "id": "card-168",
+   "title": "Bold Shard",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "4",
+   "armor": 2,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "168",
+   "rarity": "Uncommon",
+   "artist": "Ana Lopez",
+   "image": "fixture/168.webp"
+  },
+  {
+   "id": "card-098",
+   "title": "Ancient Officer",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "scientist"
+   ],
+   "power": "1",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "098",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/098.webp"
+  },
+  {
+   "id": "card-151",
+   "title": "Grey Officer",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "151",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/151.webp"
+  },
+  {
+   "id": "card-193",
+   "title": "Brave Brew",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "thief"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "193",
+   "rarity": "Uncommon",
+   "artist": "Cy Twombly",
+   "image": "fixture/193.webp"
+  },
+  {
+   "id": "card-017",
+   "title": "Sil-A-T8",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "1",
+   "armor": 1,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "017",
+   "rarity": "Common",
+   "artist": "Dee Park",
+   "image": "fixture/017.webp"
+  },
+  {
+   "id": "card-138",
+   "title": "Bold Brew",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "138",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/138.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "armor:1",
+   "family": "armor",
+   "tier": 0,
+   "label": "Armor 1",
+   "cards": [
+    2,
+    5,
+    11,
+    14
+   ]
+  },
+  {
+   "key": "trait:demon",
+   "family": "trait",
+   "tier": 1,
+   "label": "Trait: Demon",
+   "cards": [
+    3,
+    4,
+    6,
+    10
+   ]
+  },
+  {
+   "key": "rarity:rare",
+   "family": "rarity",
+   "tier": 2,
+   "label": "Rarity: Rare",
+   "cards": [
+    0,
+    1,
+    8,
+    12
+   ]
+  },
+  {
+   "key": "alliteration",
+   "family": "alliteration",
+   "tier": 3,
+   "label": "Alliterative title",
+   "cards": [
+    7,
+    9,
+    13,
+    15
+   ]
+  }
+ ]
+}

@@ -1,0 +1,368 @@
+{
+ "cards": [
+  {
+   "id": "card-118",
+   "title": "Noble Spider",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "beast"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "118",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/118.webp"
+  },
+  {
+   "id": "card-195",
+   "title": "Bold Scholar",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "6",
+   "armor": 1,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "195",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/195.webp"
+  },
+  {
+   "id": "card-092",
+   "title": "Red Imp",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "6",
+   "armor": 1,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "092",
+   "rarity": "Uncommon",
+   "artist": "Ana Lopez",
+   "image": "fixture/092.webp"
+  },
+  {
+   "id": "card-246",
+   "title": "Ancient Eye",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "5",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "246",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/246.webp"
+  },
+  {
+   "id": "card-263",
+   "title": "Golden Brew",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "robot"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "263",
+   "rarity": "Rare",
+   "artist": "Fay Wu",
+   "image": "fixture/263.webp"
+  },
+  {
+   "id": "card-284",
+   "title": "Swift Brew",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "4",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "284",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/284.webp"
+  },
+  {
+   "id": "card-014",
+   "title": "B0-T",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "human"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "014",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/014.webp"
+  },
+  {
+   "id": "card-296",
+   "title": "Dark Bear",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "5",
+   "armor": 2,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "296",
+   "rarity": "Uncommon",
+   "artist": "Cy Twombly",
+   "image": "fixture/296.webp"
+  },
+  {
+   "id": "card-211",
+   "title": "Bold Spider",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "211",
+   "rarity": "Special",
+   "artist": "Cy Twombly",
+   "image": "fixture/211.webp"
+  },
+  {
+   "id": "card-218",
+   "title": "Golden Imp",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "1",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "218",
+   "rarity": "Special",
+   "artist": "Eve Moreau",
+   "image": "fixture/218.webp"
+  },
+  {
+   "id": "card-116",
+   "title": "Wild Sword",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "beast"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "116",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/116.webp"
+  },
+  {
+   "id": "card-196",
+   "title": "Bold Storm",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "thief"
+   ],
+   "power": "6",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "196",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/196.webp"
+  },
+  {
+   "id": "card-215",
+   "title": "Noble Storm",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "knight"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "215",
+   "rarity": "Common",
+   "artist": "Ana Lopez",
+   "image": "fixture/215.webp"
+  },
+  {
+   "id": "card-037",
+   "title": "Noble Engine",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "3",
+   "armor": 1,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "037",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/037.webp"
+  },
+  {
+   "id": "card-173",
+   "title": "Iron Raven",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "173",
+   "rarity": "Rare",
+   "artist": "Cy Twombly",
+   "image": "fixture/173.webp"
+  },
+  {
+   "id": "card-168",
+   "title": "Bold Shard",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "4",
+   "armor": 2,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "168",
+   "rarity": "Uncommon",
+   "artist": "Ana Lopez",
+   "image": "fixture/168.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "house:logos",
+   "family": "house",
+   "tier": 0,
+   "label": "House: Logos",
+   "cards": [
+    2,
+    6,
+    10,
+    12
+   ]
+  },
+  {
+   "key": "typekeyword:creature.skirmish",
+   "family": "typekeyword",
+   "tier": 1,
+   "label": "Creatures with Skirmish",
+   "cards": [
+    1,
+    3,
+    13,
+    15
+   ]
+  },
+  {
+   "key": "animal",
+   "family": "animal",
+   "tier": 2,
+   "label": "Title has an animal",
+   "cards": [
+    0,
+    7,
+    8,
+    14
+   ]
+  },
+  {
+   "key": "printedin:worldscollide",
+   "family": "printedin",
+   "tier": 3,
+   "label": "Printed in Worldscollide",
+   "cards": [
+    4,
+    5,
+    9,
+    11
+   ]
+  }
+ ]
+}

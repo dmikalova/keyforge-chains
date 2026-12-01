@@ -1,0 +1,359 @@
+{
+ "cards": [
+  {
+   "id": "card-148",
+   "title": "Ancient Knight",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "2",
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "148",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/148.webp"
+  },
+  {
+   "id": "card-207",
+   "title": "Bold Lance",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "scientist"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "207",
+   "rarity": "Rare",
+   "artist": "Ana Lopez",
+   "image": "fixture/207.webp"
+  },
+  {
+   "id": "card-275",
+   "title": "Silent Charge",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "2",
+   "armor": 1,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "275",
+   "rarity": "Special",
+   "artist": "Eve Moreau",
+   "image": "fixture/275.webp"
+  },
+  {
+   "id": "card-000",
+   "title": "Bump in the Night",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "000",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/000.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-080",
+   "title": "Dark Monk",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "mutant"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "080",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/080.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-220",
+   "title": "Dark Brew",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "220",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/220.webp"
+  },
+  {
+   "id": "card-040",
+   "title": "Red Monk",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "040",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/040.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-117",
+   "title": "Bold Bargain",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "117",
+   "rarity": "Common",
+   "artist": "Eve Moreau",
+   "image": "fixture/117.webp"
+  },
+  {
+   "id": "card-007",
+   "title": "Diplo-Macy",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "2",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "007",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/007.webp"
+  },
+  {
+   "id": "card-280",
+   "title": "Mighty Scholar",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "beast"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "280",
+   "rarity": "Uncommon",
+   "artist": "Cy Twombly",
+   "image": "fixture/280.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-283",
+   "title": "Wild Lance",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "283",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/283.webp"
+  },
+  {
+   "id": "card-288",
+   "title": "Dark Bargain",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "288",
+   "rarity": "Special",
+   "artist": "Ana Lopez",
+   "image": "fixture/288.webp"
+  },
+  {
+   "id": "card-294",
+   "title": "Lucky Raven",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "human"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "294",
+   "rarity": "Common",
+   "artist": "Ana Lopez",
+   "image": "fixture/294.webp"
+  },
+  {
+   "id": "card-244",
+   "title": "Silent Monk",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "244",
+   "rarity": "Rare",
+   "artist": "Fay Wu",
+   "image": "fixture/244.webp"
+  },
+  {
+   "id": "card-251",
+   "title": "Swift Spider",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "251",
+   "rarity": "Rare",
+   "artist": "Ana Lopez",
+   "image": "fixture/251.webp"
+  },
+  {
+   "id": "card-223",
+   "title": "Iron Spider",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "2",
+   "armor": 2,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "223",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/223.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "power:2",
+   "family": "power",
+   "tier": 0,
+   "label": "Power 2",
+   "cards": [
+    0,
+    2,
+    8,
+    15
+   ]
+  },
+  {
+   "key": "housetype:logos.action",
+   "family": "housetype",
+   "tier": 1,
+   "label": "Logos actions",
+   "cards": [
+    5,
+    7,
+    10,
+    13
+   ]
+  },
+  {
+   "key": "anomaly",
+   "family": "anomaly",
+   "tier": 2,
+   "label": "Anomaly",
+   "cards": [
+    3,
+    4,
+    6,
+    9
+   ]
+  },
+  {
+   "key": "artist:ana lopez",
+   "family": "artist",
+   "tier": 3,
+   "label": "Artist: Ana Lopez",
+   "cards": [
+    1,
+    11,
+    12,
+    14
+   ]
+  }
+ ]
+}

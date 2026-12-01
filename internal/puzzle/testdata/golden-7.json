@@ -1,0 +1,365 @@
+{
+ "cards": [
+  {
+   "id": "card-237",
+   "title": "Golden Tower",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "beast"
+   ],
+   "power": "1",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "237",
+   "rarity": "Special",
+   "artist": "Ana Lopez",
+   "image": "fixture/237.webp"
+  },
+  {
+   "id": "card-270",
+   "title": "Ancient Lance",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "5",
+   "armor": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "270",
+   "rarity": "Rare",
+   "artist": "Ana Lopez",
+   "image": "fixture/270.webp"
+  },
+  {
+   "id": "card-221",
+   "title": "Lucky Tower",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "221",
+   "rarity": "Common",
+   "artist": "Ben Okafor",
+   "image": "fixture/221.webp"
+  },
+  {
+   "id": "card-056",
+   "title": "Golden Charge",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "demon"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "056",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/056.webp"
+  },
+  {
+   "id": "card-071",
+   "title": "Swift Charge",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "5",
+   "armor": 2,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "071",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/071.webp"
+  },
+  {
+   "id": "card-089",
+   "title": "Mighty Heart",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "knight"
+   ],
+   "power": "1",
+   "armor": 2,
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "089",
+   "rarity": "Common",
+   "artist": "Ana Lopez",
+   "image": "fixture/089.webp"
+  },
+  {
+   "id": "card-269",
+   "title": "Iron Hand",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "3",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "269",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/269.webp"
+  },
+  {
+   "id": "card-044",
+   "title": "Silent Shard",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "robot"
+   ],
+   "power": "2",
+   "armor": 2,
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "044",
+   "rarity": "Rare",
+   "artist": "Dee Park",
+   "image": "fixture/044.webp"
+  },
+  {
+   "id": "card-282",
+   "title": "Grey Raven",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "thief"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "282",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/282.webp"
+  },
+  {
+   "id": "card-197",
+   "title": "Noble Bear",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "knight"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "197",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/197.webp"
+  },
+  {
+   "id": "card-205",
+   "title": "Ancient Charge",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "beast"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "205",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/205.webp"
+  },
+  {
+   "id": "card-016",
+   "title": "ANT1-10NY",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "robot"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "016",
+   "rarity": "Special",
+   "artist": "Ben Okafor",
+   "image": "fixture/016.webp"
+  },
+  {
+   "id": "card-153",
+   "title": "Dark Eye",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "beast"
+   ],
+   "power": "4",
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "153",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/153.webp"
+  },
+  {
+   "id": "card-293",
+   "title": "Red Officer",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "demon"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "293",
+   "rarity": "Rare",
+   "artist": "Fay Wu",
+   "image": "fixture/293.webp"
+  },
+  {
+   "id": "card-074",
+   "title": "Brave Scholar",
+   "house": "sanctum",
+   "houseName": "Sanctum",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "074",
+   "rarity": "Special",
+   "artist": "Ana Lopez",
+   "image": "fixture/074.webp"
+  },
+  {
+   "id": "card-180",
+   "title": "Silent Officer",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "180",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/180.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "house:sanctum",
+   "family": "house",
+   "tier": 0,
+   "label": "House: Sanctum",
+   "cards": [
+    6,
+    7,
+    12,
+    14
+   ]
+  },
+  {
+   "key": "trait:knight",
+   "family": "trait",
+   "tier": 1,
+   "label": "Trait: Knight",
+   "cards": [
+    1,
+    4,
+    5,
+    9
+   ]
+  },
+  {
+   "key": "color",
+   "family": "color",
+   "tier": 2,
+   "label": "Title has a color",
+   "cards": [
+    0,
+    3,
+    8,
+    13
+   ]
+  },
+  {
+   "key": "artist:ben okafor",
+   "family": "artist",
+   "tier": 3,
+   "label": "Artist: Ben Okafor",
+   "cards": [
+    2,
+    10,
+    11,
+    15
+   ]
+  }
+ ]
+}

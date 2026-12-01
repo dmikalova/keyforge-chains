@@ -1,0 +1,358 @@
+{
+ "cards": [
+  {
+   "id": "card-101",
+   "title": "Golden Heart",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "thief"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "101",
+   "rarity": "Special",
+   "artist": "Cy Twombly",
+   "image": "fixture/101.webp"
+  },
+  {
+   "id": "card-286",
+   "title": "Golden Monk",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "286",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/286.webp"
+  },
+  {
+   "id": "card-000",
+   "title": "Bump in the Night",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "000",
+   "rarity": "Uncommon",
+   "artist": "Fay Wu",
+   "image": "fixture/000.webp",
+   "anomaly": true
+  },
+  {
+   "id": "card-006",
+   "title": "Trust No One",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "4",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "006",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/006.webp"
+  },
+  {
+   "id": "card-190",
+   "title": "Golden Knight",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "human"
+   ],
+   "power": "2",
+   "armor": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "190",
+   "rarity": "Special",
+   "artist": "Ana Lopez",
+   "image": "fixture/190.webp"
+  },
+  {
+   "id": "card-067",
+   "title": "Lucky Banner",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 2,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "067",
+   "rarity": "Rare",
+   "artist": "Eve Moreau",
+   "image": "fixture/067.webp"
+  },
+  {
+   "id": "card-149",
+   "title": "Ancient Shard",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "mutant"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "149",
+   "rarity": "Special",
+   "artist": "Cy Twombly",
+   "image": "fixture/149.webp"
+  },
+  {
+   "id": "card-024",
+   "title": "Master of 1",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "024",
+   "rarity": "Common",
+   "artist": "Dee Park",
+   "image": "fixture/024.webp"
+  },
+  {
+   "id": "card-077",
+   "title": "Brave Banner",
+   "house": "dis",
+   "houseName": "Dis",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "077",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/077.webp"
+  },
+  {
+   "id": "card-001",
+   "title": "Sleep with the Fishes",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "creature",
+   "typeName": "Creature",
+   "traits": [
+    "demon"
+   ],
+   "power": "3",
+   "text": "Play: Gain 1 Æmber.",
+   "set": "ageofascension",
+   "setName": "Ageofascension",
+   "number": "001",
+   "rarity": "Rare",
+   "artist": "Ben Okafor",
+   "image": "fixture/001.webp"
+  },
+  {
+   "id": "card-234",
+   "title": "Dark Wolf",
+   "house": "shadows",
+   "houseName": "Shadows",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "robot"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "worldscollide",
+   "setName": "Worldscollide",
+   "number": "234",
+   "rarity": "Uncommon",
+   "artist": "Ben Okafor",
+   "image": "fixture/234.webp"
+  },
+  {
+   "id": "card-049",
+   "title": "Dark Engine",
+   "house": "brobnar",
+   "houseName": "Brobnar",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "049",
+   "rarity": "Rare",
+   "artist": "Dee Park",
+   "image": "fixture/049.webp"
+  },
+  {
+   "id": "card-131",
+   "title": "Swift Shard",
+   "house": "untamed",
+   "houseName": "Untamed",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "scientist"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "131",
+   "rarity": "Common",
+   "artist": "Cy Twombly",
+   "image": "fixture/131.webp"
+  },
+  {
+   "id": "card-002",
+   "title": "Three Sheets to the Wind",
+   "house": "logos",
+   "houseName": "Logos",
+   "type": "action",
+   "typeName": "Action",
+   "traits": [
+    "thief"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "002",
+   "rarity": "Common",
+   "artist": "Fay Wu",
+   "image": "fixture/002.webp"
+  },
+  {
+   "id": "card-018",
+   "title": "T3R-35A",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "upgrade",
+   "typeName": "Upgrade",
+   "traits": [
+    "demon"
+   ],
+   "aember": 1,
+   "text": "Play: Gain 1 Æmber.",
+   "set": "massmutation",
+   "setName": "Massmutation",
+   "number": "018",
+   "rarity": "Uncommon",
+   "artist": "Eve Moreau",
+   "image": "fixture/018.webp"
+  },
+  {
+   "id": "card-082",
+   "title": "Lucky Blaster",
+   "house": "mars",
+   "houseName": "Mars",
+   "type": "artifact",
+   "typeName": "Artifact",
+   "traits": [
+    "demon"
+   ],
+   "text": "Play: Gain 1 Æmber.",
+   "set": "callofthearchons",
+   "setName": "Callofthearchons",
+   "number": "082",
+   "rarity": "Special",
+   "artist": "Ana Lopez",
+   "image": "fixture/082.webp"
+  }
+ ],
+ "groups": [
+  {
+   "key": "type:upgrade",
+   "family": "type",
+   "tier": 0,
+   "label": "Type: Upgrade",
+   "cards": [
+    7,
+    11,
+    12,
+    14
+   ]
+  },
+  {
+   "key": "trait:robot",
+   "family": "trait",
+   "tier": 1,
+   "label": "Trait: Robot",
+   "cards": [
+    1,
+    5,
+    8,
+    10
+   ]
+  },
+  {
+   "key": "rarity:special",
+   "family": "rarity",
+   "tier": 2,
+   "label": "Rarity: Special",
+   "cards": [
+    0,
+    4,
+    6,
+    15
+   ]
+  },
+  {
+   "key": "idiom",
+   "family": "idiom",
+   "tier": 3,
+   "label": "Idiom or common phrase",
+   "cards": [
+    2,
+    3,
+    9,
+    13
+   ]
+  }
+ ]
+}
