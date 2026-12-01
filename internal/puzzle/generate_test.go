@@ -65,6 +65,7 @@ func TestGenerateRules(t *testing.T) {
 		}
 
 		families := map[category.Family]bool{}
+		herrings := 0
 
 		for gi, gr := range c.Groups {
 			if gr.Tier != category.Tier(gi) {
@@ -95,9 +96,15 @@ func TestGenerateRules(t *testing.T) {
 				t.Errorf("seed %d: category %s matches %d cards", seed, gr.Key, n)
 			}
 
+			herrings += bits.OnesCount16(masks[k]) - 4
+
 			if gr.Label == "" {
 				t.Errorf("seed %d: group %d has no label", seed, gi)
 			}
+		}
+
+		if herrings > puzzle.MaxHerrings {
+			t.Errorf("seed %d: %d red herrings", seed, herrings)
 		}
 	}
 }

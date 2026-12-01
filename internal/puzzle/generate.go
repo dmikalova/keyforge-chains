@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dmikalova/keyforge-data/card"
+
 	"github.com/dmikalova/keyforge-chains/internal/category"
 	"github.com/dmikalova/keyforge-chains/internal/solver"
 )
@@ -17,8 +19,14 @@ import (
 // The rules of a good puzzle.
 const (
 	// MaxMatch is how many of the 16 cards an answer category can match: the
-	// 4 answers and up to 2 red herrings.
-	MaxMatch = 6
+	// 4 answers and one red herring.
+	MaxMatch = 5
+	// MaxHerrings is how many answer matches outside their own group a puzzle
+	// can have, over all 4 answers.
+	MaxHerrings = 1
+	// nearMissPoints is the score of a card that matches one half of a
+	// compound answer, above the 1 point of another near miss.
+	nearMissPoints = 4
 	// referenceOdds is 1 in how many puzzles can have reference cards.
 	referenceOdds = 10
 	// broadSize is the pool size from which a category is broad. A broad
@@ -119,12 +127,17 @@ func (g *Generator) variety(cats []int) float64 {
 	return min(maxWeight, math.Sqrt(float64(len(cats)))*math.Sqrt(float64(len(cards))))
 }
 
-// implied reports whether every card of an answer family is in a category
-// of the other family by definition. A robot name has digits, so a robot
-// group is always a number group too. Such a cover does not make the group
-// easier than its tier.
-func implied(answer, other category.Family) bool {
-	return answer == category.Robot && other == category.Number
+// implied reports whether every card of an answer category is in the other
+// category by definition. A robot name has digits, so a robot group is
+// always a number group too, and "Logos creatures" are always Logos cards.
+// Such a cover does not make the group easier than its tier.
+func (g *Generator) implied(answer, other int) bool {
+	a := g.cat.Categories[answer]
+	if slices.Contains(a.Parents, other) {
+		return true
+	}
+
+	return a.Family == category.Robot && g.cat.Categories[other].Family == category.Number
 }
 
 // answerable reports whether a category can be an answer: it has at least 4
@@ -143,6 +156,10 @@ func (g *Generator) answerable(c category.Category) bool {
 
 // Report says how a Generate call went.
 type Report struct {
+	// Herrings counts the red herrings of the puzzle: 0 or 1.
+	Herrings int
+	// NearMisses counts the cards that match one half of a compound answer.
+	NearMisses int
 	// CooldownIgnored is true when no puzzle fitted the options, so the
 	// generator made one without them.
 	CooldownIgnored bool
@@ -157,6 +174,10 @@ type candidate struct {
 	cats    [Groups]int
 	entries [Groups][4]int
 	score   int
+	// herrings counts the answer matches outside their own group.
+	herrings int
+	// nearMisses counts the cards that match one half of a compound answer.
+	nearMisses int
 }
 
 // Generate makes a puzzle.
@@ -240,6 +261,8 @@ func (g *Generator) generate(rng *rand.Rand, opts Options) (Content, Report, err
 	}
 
 	rep.Score = best.score
+	rep.Herrings = best.herrings
+	rep.NearMisses = best.nearMisses
 
 	return g.content(rng, best), rep, nil
 }
@@ -273,11 +296,23 @@ func (g *Generator) pickFamilies(rng *rand.Rand, opts Options) [Groups][]int {
 }
 
 // blocked are families that must not share a puzzle: an exact power or
-// armor group and a "power equals armor" or "big creatures" group.
+// armor group and a "power equals armor" or "big creatures" group; "Printed
+// in" and "First set" or "Printed in 7+ sets"; and a compound and either of
+// its parent families.
 var blocked = map[category.Family][]category.Family{
-	category.PowerShape: {category.Power, category.Armor},
-	category.Power:      {category.PowerShape},
-	category.Armor:      {category.PowerShape},
+	category.PowerShape:  {category.Power, category.Armor},
+	category.Power:       {category.PowerShape},
+	category.Armor:       {category.PowerShape},
+	category.PrintedIn:   {category.FirstSet, category.Reprinted},
+	category.FirstSet:    {category.PrintedIn},
+	category.Reprinted:   {category.PrintedIn},
+	category.HouseType:   {category.House, category.Type},
+	category.HouseTrait:  {category.House, category.Trait},
+	category.TypeKeyword: {category.Type, category.Keyword},
+	category.House:       {category.HouseType, category.HouseTrait},
+	category.Type:        {category.HouseType, category.TypeKeyword},
+	category.Trait:       {category.HouseTrait},
+	category.Keyword:     {category.TypeKeyword},
 }
 
 // conflicts reports whether a family is blocked by a chosen family.
@@ -359,11 +394,43 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 
 	titles := map[string]bool{}
 
+	// At most one group takes a red herring on purpose.
+	herringGroup := -1
+	if rng.IntN(herringOdds) == 0 {
+		herringGroup = rng.IntN(Groups)
+	}
+
+	// A compound answer gets 1 or 2 near misses on purpose: cards of other
+	// groups that match one half of it.
+	compound, wantNear := -1, 0
+
+	for gi, k := range c.cats {
+		if len(g.cat.Categories[k].Parents) == 2 {
+			compound, wantNear = gi, 1+rng.IntN(2)
+		}
+	}
+
 	for _, gi := range rng.Perm(Groups) {
 		cat := g.cat.Categories[c.cats[gi]]
 		n := 0
 
-		if rng.IntN(herringOdds) == 0 {
+		if compound >= 0 && gi != compound && wantNear > 0 {
+			if e, ok := g.pickHalf(
+				rng,
+				cat.Members,
+				c.cats,
+				gi,
+				c.cats[compound],
+				titles,
+				refs,
+			); ok {
+				c.entries[gi][n] = e
+				n++
+				wantNear--
+			}
+		}
+
+		if gi == herringGroup && n < 4 {
 			other := c.cats[(gi+1+rng.IntN(Groups-1))%Groups]
 			if e, ok := g.pickIn(rng, cat.Members, other, titles, refs); ok {
 				c.entries[gi][n] = e
@@ -377,7 +444,7 @@ func (g *Generator) try(rng *rand.Rand, fams [Groups][]int, refs bool) (candidat
 			}
 
 			e := cat.Members[rng.IntN(len(cat.Members))]
-			if !g.usable(e, titles, refs) {
+			if !g.usable(e, titles, refs) || g.inOther(e, c.cats, gi) {
 				continue
 			}
 
@@ -446,11 +513,24 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 		}
 	}
 
+	c.herrings, c.nearMisses = 0, 0
+
 	for gi, k := range c.cats {
 		m := ev.masks[k]
 		if m&groups[gi] != groups[gi] || bits.OnesCount16(m) > MaxMatch {
 			return 0, false
 		}
+
+		c.herrings += bits.OnesCount16(m) - 4
+
+		if p := g.cat.Categories[k].Parents; len(p) == 2 {
+			once := (ev.masks[p[0]] ^ ev.masks[p[1]]) &^ m &^ groups[gi]
+			c.nearMisses += bits.OnesCount16(once)
+		}
+	}
+
+	if c.herrings > MaxHerrings {
+		return 0, false
 	}
 
 	ev.list = ev.list[:0]
@@ -469,11 +549,9 @@ func (ev *evaluator) evaluate(g *Generator, c *candidate) (int, bool) {
 // group that a category of an easier tier also covers lowers it, because
 // the group is then easier than its color says.
 func (ev *evaluator) score(g *Generator, c *candidate, groups [Groups]uint16) int {
-	score := 0
-
-	for _, k := range c.cats {
-		score += 3 * (bits.OnesCount16(ev.masks[k]) - 4)
-	}
+	// A card that matches one half of a compound answer is the best kind of
+	// near miss: it looks right and is not.
+	score := nearMissPoints * min(c.nearMisses, 2)
 
 	near := 0
 
@@ -484,7 +562,7 @@ func (ev *evaluator) score(g *Generator, c *candidate, groups [Groups]uint16) in
 
 		for gi := range Groups {
 			answer := g.cat.Categories[c.cats[gi]]
-			if m&groups[gi] == groups[gi] && !implied(answer.Family, g.cat.Categories[k].Family) {
+			if m&groups[gi] == groups[gi] && !g.implied(c.cats[gi], k) {
 				tier := g.cat.Categories[k].Tier
 				if tier < answer.Tier {
 					score -= 6
@@ -517,7 +595,12 @@ func (g *Generator) content(rng *rand.Rand, c candidate) Content {
 
 		for i, e := range c.entries[gi] {
 			p := pos[gi*4+i]
-			out.Cards[p] = g.copyCard(e)
+			shown := g.cat.Entries[e].Print
+			if cat.Family == category.PrintedIn {
+				shown = g.printingIn(e, cat.Key[len(category.PrintedIn)+1:])
+			}
+
+			out.Cards[p] = g.copyCard(e, shown)
 			gr.Cards[i] = p
 			titles = append(titles, out.Cards[p].Title)
 		}
@@ -531,9 +614,8 @@ func (g *Generator) content(rng *rand.Rand, c candidate) Content {
 }
 
 // copyCard returns the copy of an entry that the puzzle stores.
-func (g *Generator) copyCard(e int) Card {
-	en := g.cat.Entries[e]
-	cd, p := en.Card, en.Print
+func (g *Generator) copyCard(e int, p *card.Printing) Card {
+	cd := g.cat.Entries[e].Card
 
 	out := Card{
 		ID:        cd.ID,
@@ -615,6 +697,10 @@ func label(c category.Category, titles []string) (string, bool) {
 		return c.Value, true
 	case category.Character:
 		return c.Value + " is in the art", true
+	case category.PrintedIn:
+		return "Printed in " + c.Value, true
+	case category.HouseType, category.HouseTrait, category.TypeKeyword:
+		return c.Value, true
 	case category.Armor:
 		return "Armor " + c.Value, true
 	case category.Aember:
@@ -717,4 +803,85 @@ func (g *Generator) Cooldown(recent []Content) Options {
 	}
 
 	return opts
+}
+
+// pickHalf picks a member that matches exactly one parent of the compound
+// category, and not the compound itself: for "Logos creatures", a Logos
+// action or a Brobnar creature.
+func (g *Generator) pickHalf(
+	rng *rand.Rand,
+	members []int,
+	cats [Groups]int,
+	gi, compound int,
+	titles map[string]bool,
+	refs bool,
+) (int, bool) {
+	parents := g.cat.Categories[compound].Parents
+
+	for range herringTries {
+		e := members[rng.IntN(len(members))]
+		if g.cat.In(e, compound) || !g.usable(e, titles, refs) || g.inOther(e, cats, gi) {
+			continue
+		}
+
+		if g.cat.In(e, parents[0]) != g.cat.In(e, parents[1]) {
+			titles[g.cat.Entries[e].Card.Title] = true
+
+			return e, true
+		}
+	}
+
+	return 0, false
+}
+
+// printingIn returns the printing of an entry in a set, for a "Printed in"
+// answer: the set symbol on the board is a small hint. It prefers a printing
+// with an image that is not an anomaly or a maverick render, then one with
+// the artist and rarity of the default printing. Without a printing in the
+// set it keeps the default printing.
+func (g *Generator) printingIn(e int, set string) *card.Printing {
+	en := g.cat.Entries[e]
+
+	var best *card.Printing
+
+	bestScore := -1
+
+	for i := range en.Card.Printings {
+		p := &en.Card.Printings[i]
+		if p.Set != set || p.Image == "" {
+			continue
+		}
+
+		score := 0
+		if !p.Anomaly && !p.Maverick {
+			score += 4
+		}
+
+		if p.Artist == en.Print.Artist && p.Rarity == en.Print.Rarity {
+			score += 2
+		}
+
+		if score > bestScore {
+			best, bestScore = p, score
+		}
+	}
+
+	if best == nil {
+		return en.Print
+	}
+
+	return best
+}
+
+// inOther reports whether an entry is in the answer category of another
+// group. Such a card is a red herring, and a puzzle has at most one, which
+// try plants on purpose; so the plain picks leave them out.
+func (g *Generator) inOther(e int, cats [Groups]int, gi int) bool {
+	for j, k := range cats {
+		if j != gi && g.cat.In(e, k) {
+			return true
+		}
+	}
+
+	return false
 }

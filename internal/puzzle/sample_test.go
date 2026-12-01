@@ -42,6 +42,7 @@ func TestSampleDataset(t *testing.T) {
 	}
 
 	families := map[category.Family]int{}
+	herrings, nearMisses, compounds := 0, 0, 0
 	attempts := 0
 
 	for seed := range n {
@@ -62,15 +63,33 @@ func TestSampleDataset(t *testing.T) {
 
 		var b strings.Builder
 
-		fmt.Fprintf(&b, "seed %d: attempts %d, candidates %d, score %d, refs %v\n",
-			seed, rep.Attempts, rep.Candidates, rep.Score, rep.References)
+		fmt.Fprintf(
+			&b,
+			"seed %d: attempts %d, candidates %d, score %d, herrings %d, near misses %d, refs %v\n",
+			seed,
+			rep.Attempts,
+			rep.Candidates,
+			rep.Score,
+			rep.Herrings,
+			rep.NearMisses,
+			rep.References,
+		)
+
+		herrings += rep.Herrings
+		nearMisses += rep.NearMisses
+		marks := cardMarks(cat, &c)
 
 		for _, gr := range c.Groups {
 			families[gr.Family]++
 
+			if gr.Family == category.HouseType || gr.Family == category.HouseTrait ||
+				gr.Family == category.TypeKeyword {
+				compounds++
+			}
+
 			var names []string
 			for _, p := range gr.Cards {
-				names = append(names, c.Cards[p].Title)
+				names = append(names, c.Cards[p].Title+marks[p])
 			}
 
 			fmt.Fprintf(
@@ -86,6 +105,16 @@ func TestSampleDataset(t *testing.T) {
 	}
 
 	t.Logf("mean attempts %d, families %v", attempts/n, families)
+	t.Logf(
+		"compound groups in %.1f%% of puzzles, herrings %.2f and compound near misses %.2f a puzzle",
+		100*float64(
+			compounds,
+		)/float64(
+			n,
+		),
+		float64(herrings)/float64(n),
+		float64(nearMisses)/float64(n),
+	)
 }
 
 // checkUnique checks a generated puzzle again from its card IDs: the
@@ -126,4 +155,40 @@ func checkUnique(t *testing.T, cat *category.Catalog, c *Content) {
 			t.Fatalf("group %q is not valid", gr.Label)
 		}
 	}
+}
+
+// cardMarks notes each card that is a red herring ("also <label>") or a
+// near miss of a compound answer ("half of <label>").
+func cardMarks(cat *category.Catalog, c *Content) map[int]string {
+	idx := map[string]int{}
+	for i, e := range cat.Entries {
+		idx[e.Card.ID] = i
+	}
+
+	groupOf := c.GroupOf()
+	out := map[int]string{}
+
+	for p, cd := range &c.Cards {
+		e := idx[cd.ID]
+
+		for gi, gr := range c.Groups {
+			if gi == groupOf[p] {
+				continue
+			}
+
+			k, _ := cat.Index(gr.Key)
+			if cat.In(e, k) {
+				out[p] += " (also " + gr.Label + ")"
+
+				continue
+			}
+
+			if ps := cat.Categories[k].Parents; len(ps) == 2 &&
+				cat.In(e, ps[0]) != cat.In(e, ps[1]) {
+				out[p] += " (half of " + gr.Label + ")"
+			}
+		}
+	}
+
+	return out
 }
