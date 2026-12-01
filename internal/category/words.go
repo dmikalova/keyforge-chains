@@ -3,6 +3,7 @@ package category
 import (
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/unicode/norm"
 )
@@ -230,10 +231,15 @@ func alliterative(words []string) bool {
 	return count >= 2
 }
 
-// HandLists returns the hand-written title lists: the robot names, the idioms
-// and the puns.
+// HandLists returns the hand-written title lists: the robot names, the
+// idioms, the puns and the characters in the art.
 func HandLists() [][]string {
-	return [][]string{robotList, idiomList, punList}
+	out := [][]string{robotList, idiomList, punList}
+	for _, list := range characterArt {
+		out = append(out, list)
+	}
+
+	return out
 }
 
 // Capitalize returns s with the first letter of each word in upper case. A
@@ -258,3 +264,37 @@ func Capitalize(s string) string {
 
 	return strings.Join(words, " ")
 }
+
+// firstLetter returns the first character of a title as printed, folded to
+// a lowercase ASCII letter (Æ is "a"). "The Grim Reaper" starts with "t".
+// ok is false for a title that starts with a digit, a bracket or a quote.
+func firstLetter(title string) (string, bool) {
+	r, _ := utf8.DecodeRuneInString(title)
+
+	f := Fold(string(r))
+	if f == "" || f[0] < 'a' || f[0] > 'z' {
+		return "", false
+	}
+
+	return f[:1], true
+}
+
+// characterArt maps a character to the titles of the cards whose art shows
+// it. To add a character, add its name and at least 4 titles as printed; the
+// hand-list test checks the titles against the dataset.
+var characterArt = map[string][]string{
+	"Opie": {"Wild Wormhole", "Timequake", "In Here Somewhere…", "Whirlpool"},
+}
+
+// characterTitles maps a folded title to the characters in its art.
+var characterTitles = func() map[string][]string {
+	out := map[string][]string{}
+
+	for name, list := range characterArt {
+		for _, t := range list {
+			out[Fold(t)] = append(out[Fold(t)], name)
+		}
+	}
+
+	return out
+}()

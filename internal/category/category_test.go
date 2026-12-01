@@ -2,8 +2,10 @@ package category_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/dmikalova/keyforge-data/card"
@@ -347,6 +349,468 @@ func TestTraitCasing(t *testing.T) {
 
 		if got := cat.Categories[i].Value; got != want {
 			t.Errorf("%s = %q, want %q", key, got, want)
+		}
+	}
+}
+
+// realCards are real cards (keyforge-data), cut down to the fields that the
+// new families read.
+func realCards() []card.Card {
+	pr := func(set string, anomaly bool, flavor string) card.Printing {
+		return card.Printing{
+			Set:     set,
+			Number:  "001",
+			Rarity:  "Rare",
+			Image:   set + ".webp",
+			Anomaly: anomaly,
+			Flavor:  flavor,
+		}
+	}
+
+	sets := func(n int) []card.Printing {
+		names := []string{"callofthearchons", "ageofascension", "worldscollide", "massmutation",
+			"darktidings", "windsofexchange", "grimreminders", "menagerie"}
+
+		var out []card.Printing
+		for _, s := range names[:n] {
+			out = append(out, pr(s, false, ""))
+		}
+
+		return out
+	}
+
+	return []card.Card{
+		{ID: "orbofwonder", Title: "Orb of Wonder", Type: "artifact", Printings: []card.Printing{
+			pr(
+				"worldscollide",
+				true,
+				"",
+			),
+			pr("massmutation", false, ""),
+			pr("darktidings", false, ""),
+		}},
+		{
+			ID:        "ghostform",
+			Title:     "Ghostform",
+			Type:      "creature",
+			Printings: []card.Printing{pr("worldscollide", true, "")},
+		},
+		{ID: "anger", Title: "Anger", House: "brobnar", Type: "action", Printings: []card.Printing{
+			pr(
+				"callofthearchons",
+				false,
+				"“Don’t make them angry you say? Heh. The Brobnar are born angry.”\n—Old Bruno",
+			),
+		}, Mentions: []card.Mention{{ID: "oldbruno-shadows", Title: "Old Bruno"}}},
+		{
+			ID:    "troll",
+			Title: "Troll",
+			House: "brobnar",
+			Type:  "creature",
+			Printings: []card.Printing{
+				pr("callofthearchons", false, "Don’t feed it, it’ll go away."),
+			},
+		},
+		{
+			ID:    "smaaash",
+			Title: "Smaaash",
+			House: "brobnar",
+			Type:  "creature",
+			Printings: []card.Printing{
+				pr("callofthearchons", false, "“I’m not sure he knows any other words.”"),
+			},
+		},
+		{
+			ID:        "bosszarek",
+			Title:     "Boss Zarek",
+			House:     "shadows",
+			Type:      "creature",
+			Enhance:   map[string]int{"capture": 3},
+			Printings: sets(1),
+		},
+		{
+			ID:        "archlegatevaleria",
+			Title:     "Archlegate Valeria",
+			House:     "saurian",
+			Type:      "creature",
+			Enhance:   map[string]int{"saurian": 1},
+			Printings: sets(1),
+		},
+		{
+			ID:        "gigantor",
+			Title:     "Gigantor",
+			Type:      "creature",
+			Flags:     []string{"gigantic"},
+			Printings: sets(2),
+		},
+		{
+			ID:        "armadrone",
+			Title:     "Armadrone",
+			House:     "logos",
+			Type:      "creature",
+			Flags:     []string{"eviltwin"},
+			Printings: sets(2),
+		},
+		{
+			ID:        "drescotera",
+			Title:     "Dr. Escotera",
+			House:     "logos",
+			Type:      "creature",
+			Printings: sets(7),
+		},
+		{ID: "drecker", Title: "Drecker", House: "logos", Type: "creature", Printings: sets(6)},
+		{
+			ID:        "generalorder24",
+			Title:     "General Order 24",
+			House:     "staralliance",
+			Type:      "artifact",
+			Printings: sets(1),
+		},
+		{ID: "handofdis", Title: "Hand of Dis", House: "dis", Type: "action", Printings: sets(8)},
+		{
+			ID:        "staralliance",
+			Title:     "Star Alliance Plant",
+			House:     "staralliance",
+			Type:      "creature",
+			Printings: sets(1),
+		},
+		{
+			ID:        "shadowself",
+			Title:     "Shadow Self",
+			House:     "shadows",
+			Type:      "creature",
+			Printings: sets(1),
+		},
+		{
+			ID:        "discombobulator",
+			Title:     "Discombobulator",
+			House:     "logos",
+			Type:      "artifact",
+			Printings: sets(1),
+		},
+	}
+}
+
+func TestNewFamiliesOnRealCards(t *testing.T) {
+	ds := &card.Dataset{
+		Cards: realCards(),
+		Labels: map[string]map[string]string{
+			"houses": {
+				"brobnar":      "Brobnar",
+				"dis":          "Dis",
+				"logos":        "Logos",
+				"shadows":      "Shadows",
+				"saurian":      "Saurian",
+				"staralliance": "Star Alliance",
+			},
+			"enhance": {"capture": "Capture"},
+		},
+	}
+	cat := category.Build(ds)
+
+	tests := []struct {
+		key      string
+		pos, neg []string
+	}{
+		{"reprintedanomaly", []string{"Orb of Wonder"}, []string{"Ghostform", "Anger"}},
+		{"anomaly", []string{"Ghostform"}, []string{"Orb of Wonder", "Anger"}},
+		{"flavorspeaker", []string{"Anger"}, []string{"Troll", "Smaaash"}},
+		{"mentions", []string{"Anger"}, []string{"Troll", "Smaaash"}},
+		{"enhance:capture", []string{"Boss Zarek"}, []string{"Archlegate Valeria", "Troll"}},
+		{"special:gigantic", []string{"Gigantor"}, []string{"Armadrone", "Troll"}},
+		{"special:eviltwin", []string{"Armadrone"}, []string{"Gigantor", "Troll"}},
+		{"rank", []string{"Dr. Escotera"}, []string{"Drecker", "Troll", "General Order 24"}},
+		{
+			"housetitle",
+			[]string{"Hand of Dis", "Star Alliance Plant"},
+			[]string{"Shadow Self", "Discombobulator"},
+		},
+		{"reprinted", []string{"Dr. Escotera", "Hand of Dis"}, []string{"Drecker", "Troll"}},
+	}
+
+	for _, tt := range tests {
+		got := map[string]bool{}
+
+		if i, ok := cat.Index(tt.key); ok {
+			for _, m := range cat.Categories[i].Members {
+				got[cat.Entries[m].Card.Title] = true
+			}
+		}
+
+		for _, title := range tt.pos {
+			if !got[title] {
+				t.Errorf("%s does not have %s", tt.key, title)
+			}
+		}
+
+		for _, title := range tt.neg {
+			if got[title] {
+				t.Errorf("%s has %s", tt.key, title)
+			}
+		}
+	}
+
+	if _, ok := cat.Index("enhance:saurian"); ok {
+		t.Error("an Enhance house icon is a category")
+	}
+
+	if i, ok := cat.Index("enhance:capture"); !ok || cat.Categories[i].Value != "Capture" {
+		t.Error("the Enhance label does not come from the dataset")
+	}
+}
+
+func TestReprintedAnomalyShowsItsHousePrinting(t *testing.T) {
+	for _, c := range realCards()[:2] {
+		p := category.DefaultPrinting(&c)
+
+		switch c.Title {
+		case "Orb of Wonder":
+			if p.Anomaly || p.Set != "massmutation" {
+				t.Errorf("Orb of Wonder shows %s (anomaly %v)", p.Set, p.Anomaly)
+			}
+		case "Ghostform":
+			if !p.Anomaly {
+				t.Error("Ghostform lost its anomaly printing")
+			}
+		}
+	}
+
+	// "First set" stays the oldest set overall.
+	cat := category.Build(&card.Dataset{Cards: realCards()[:1]})
+	if _, ok := cat.Index("set:worldscollide"); !ok {
+		t.Error("Orb of Wonder's first set is not World's Collide")
+	}
+}
+
+func TestAnswerable(t *testing.T) {
+	big := category.Category{Family: category.RulesTerm, Members: make([]int, category.BroadSize+1)}
+	old := category.Category{Family: category.Type, Members: make([]int, category.BroadSize+1)}
+
+	if category.Answerable(big) || !category.Answerable(old) {
+		t.Error("only the new families leave out their broad categories")
+	}
+}
+
+// TestFamilyCountsOnDataset logs the categories with 4 or more cards of
+// each family of a real dataset. It runs when CHAINS_DATASET names one.
+func TestFamilyCountsOnDataset(t *testing.T) {
+	path := os.Getenv("CHAINS_DATASET")
+	if path == "" {
+		t.Skip("CHAINS_DATASET is not set")
+	}
+
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var ds card.Dataset
+	if err := json.Unmarshal(raw, &ds); err != nil {
+		t.Fatal(err)
+	}
+
+	cat := category.Build(&ds)
+	counts := map[category.Family][]string{}
+
+	for _, c := range cat.Categories {
+		if len(c.Members) >= 4 {
+			mark := ""
+			if !category.Answerable(c) {
+				mark = " (uniqueness only)"
+			}
+
+			counts[c.Family] = append(
+				counts[c.Family],
+				fmt.Sprintf("%s %d%s", c.Value, len(c.Members), mark),
+			)
+		}
+	}
+
+	for _, fi := range category.Families {
+		t.Logf("%s: %d categories: %v", fi.Family, len(counts[fi.Family]), counts[fi.Family])
+	}
+}
+
+func TestConnectedAndPowerOnRealCards(t *testing.T) {
+	pr := []card.Printing{{Set: "callofthearchons", Number: "001", Image: "x.webp"}}
+	horse := func(name string, others ...string) card.Card {
+		return card.Card{ID: name, Title: name, House: "sanctum", Type: "creature", Printings: pr,
+			Related: []card.Related{{Label: "Always together", Cards: others}}}
+	}
+
+	cards := []card.Card{
+		horse(
+			"Horseman of Death",
+			"Horseman of Famine",
+			"Horseman of Pestilence",
+			"Horseman of War",
+		),
+		horse(
+			"Horseman of Famine",
+			"Horseman of Death",
+			"Horseman of Pestilence",
+			"Horseman of War",
+		),
+		horse(
+			"Horseman of Pestilence",
+			"Horseman of Death",
+			"Horseman of Famine",
+			"Horseman of War",
+		),
+		horse(
+			"Horseman of War",
+			"Horseman of Death",
+			"Horseman of Famine",
+			"Horseman of Pestilence",
+		),
+		// A Blasters thread is a cycle of shared title words: never a
+		// connected group.
+		{
+			ID:        "Frane's Blaster",
+			Title:     "Frane’s Blaster",
+			Type:      "upgrade",
+			Printings: pr,
+			Related: []card.Related{
+				{Label: "Blasters", Cards: []string{"a", "b", "c", "d"}},
+			},
+		},
+		// Dr. Verokter: a creature with three cards always in its deck.
+		{
+			ID:        "Dr. Verokter",
+			Title:     "Dr. Verokter",
+			Type:      "creature",
+			Printings: pr,
+			Related: []card.Related{
+				{
+					Label: "Always with",
+					Cards: []string{
+						"Rooftop Laboratory",
+						"Reckless Experimentation",
+						"Groundbreaking Discovery",
+					},
+				},
+			},
+		},
+		{ID: "Rooftop Laboratory", Title: "Rooftop Laboratory", Type: "artifact", Printings: pr},
+		{
+			ID:        "Reckless Experimentation",
+			Title:     "Reckless Experimentation",
+			Type:      "action",
+			Printings: pr,
+		},
+		{
+			ID:        "Groundbreaking Discovery",
+			Title:     "Groundbreaking Discovery",
+			Type:      "action",
+			Printings: pr,
+		},
+		// Power: Bulwark-like 3/3, a big 9, and a plain 2 with 1 armor.
+		{
+			ID:        "even",
+			Title:     "Even Ivan",
+			Type:      "creature",
+			Power:     &card.Power{N: 3},
+			Armor:     3,
+			Printings: pr,
+		},
+		{ID: "big", Title: "Gigantor", Type: "creature", Power: &card.Power{N: 9}, Printings: pr},
+		{
+			ID:        "small",
+			Title:     "Troll",
+			Type:      "creature",
+			Power:     &card.Power{N: 2},
+			Armor:     1,
+			Printings: pr,
+		},
+	}
+
+	cat := category.Build(&card.Dataset{Cards: cards})
+
+	var connected []category.Category
+
+	for _, c := range cat.Categories {
+		if c.Family == category.Connected {
+			connected = append(connected, c)
+		}
+	}
+
+	if len(connected) != 2 {
+		t.Fatalf("connected groups = %+v", connected)
+	}
+
+	names := []string{connected[0].Value, connected[1].Value}
+	slices.Sort(names)
+
+	if names[0] != "Cards that go together (Dr. Verokter)" || names[1] != "The Horsemen" {
+		t.Errorf("names = %v", names)
+	}
+
+	for key, want := range map[string][]string{
+		"powershape:eqarmor": {"Even Ivan"},
+		"powershape:big":     {"Gigantor"},
+	} {
+		i, ok := cat.Index(key)
+		if !ok {
+			t.Fatalf("no %s", key)
+		}
+
+		var got []string
+		for _, m := range cat.Categories[i].Members {
+			got = append(got, cat.Entries[m].Card.Title)
+		}
+
+		if !slices.Equal(got, want) {
+			t.Errorf("%s = %v, want %v", key, got, want)
+		}
+	}
+}
+
+func TestCharacterArt(t *testing.T) {
+	pr := []card.Printing{{Set: "callofthearchons", Number: "001", Image: "x.webp"}}
+
+	var cards []card.Card
+	for i, title := range []string{"Wild Wormhole", "Timequake", "In Here Somewhere…", "Whirlpool", "Troll"} {
+		cards = append(
+			cards,
+			card.Card{ID: strconv.Itoa(i), Title: title, Type: "action", Printings: pr},
+		)
+	}
+
+	cat := category.Build(&card.Dataset{Cards: cards})
+
+	i, ok := cat.Index("character:opie")
+	if !ok || len(cat.Categories[i].Members) != 4 || cat.Categories[i].Value != "Opie" {
+		t.Fatalf("Opie = %+v", cat.Categories[i])
+	}
+}
+
+func TestFirstLetter(t *testing.T) {
+	for title, want := range map[string]string{
+		"The Grim Reaper": "t",
+		"Æmber Imp":       "a",
+		"Ĕvil Eye":        "e",
+		"[REDACTED]":      "",
+		"3LL-I0T":         "",
+		"1-2 Punch":       "",
+		"“Lion” Bautrem":  "",
+	} {
+		pr := []card.Printing{{Set: "s", Number: "1", Image: "x.webp"}}
+		cat := category.Build(
+			&card.Dataset{
+				Cards: []card.Card{{ID: "x", Title: title, Type: "action", Printings: pr}},
+			},
+		)
+
+		got := ""
+
+		for _, c := range cat.Categories {
+			if c.Family == category.FirstLetter {
+				got = c.Key[len("firstletter:"):]
+			}
+		}
+
+		if got != want {
+			t.Errorf("%q starts with %q, want %q", title, got, want)
 		}
 	}
 }

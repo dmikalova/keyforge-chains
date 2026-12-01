@@ -9,6 +9,7 @@
 package category
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strconv"
@@ -87,6 +88,20 @@ const (
 	Robot        Family = "robot"
 	Idiom        Family = "idiom"
 	Pun          Family = "pun"
+	// Families added on 2026-12-01.
+	Enhance          Family = "enhance"
+	Special          Family = "special"
+	RulesTerm        Family = "rulesterm"
+	Mentions         Family = "mentions"
+	Rank             Family = "rank"
+	HouseTitle       Family = "housetitle"
+	FlavorSpeaker    Family = "flavorspeaker"
+	Reprinted        Family = "reprinted"
+	ReprintedAnomaly Family = "reprintedanomaly"
+	Connected        Family = "connected"
+	PowerShape       Family = "powershape"
+	Character        Family = "character"
+	FirstLetter      Family = "firstletter"
 )
 
 // FamilyInfo is a family and its tier.
@@ -101,12 +116,16 @@ var Families = []FamilyInfo{
 	{House, Easy},
 	{Type, Easy},
 	{TitleWord, Easy},
+	{FirstLetter, Easy},
+	{Power, Easy},
+	{Armor, Easy},
 	{Trait, Medium},
 	{Keyword, Medium},
 	{Ability, Medium},
-	{Power, Medium},
-	{Armor, Medium},
+	{PowerShape, Medium},
 	{Aember, Medium},
+	{Enhance, Medium},
+	{RulesTerm, Medium},
 	{FirstSet, Hard},
 	{Rarity, Hard},
 	{Anomaly, Hard},
@@ -115,11 +134,20 @@ var Families = []FamilyInfo{
 	{Animal, Hard},
 	{BodyPart, Hard},
 	{Weapon, Hard},
+	{Special, Hard},
+	{Rank, Hard},
 	{Artist, VeryHard},
 	{Alliteration, VeryHard},
 	{Robot, VeryHard},
 	{Idiom, VeryHard},
 	{Pun, VeryHard},
+	{Mentions, VeryHard},
+	{HouseTitle, VeryHard},
+	{FlavorSpeaker, VeryHard},
+	{Reprinted, VeryHard},
+	{ReprintedAnomaly, VeryHard},
+	{Connected, VeryHard},
+	{Character, VeryHard},
 }
 
 // TierOf returns the tier of a family.
@@ -157,6 +185,9 @@ type Category struct {
 	Value string
 	// Members are the entry indexes, in order.
 	Members []int
+	// NoAnswer is true for a category that counts for uniqueness but is
+	// never an answer.
+	NoAnswer bool
 }
 
 // Catalog is every entry and every category of a dataset.
@@ -207,6 +238,7 @@ func Build(ds *card.Dataset) *Catalog {
 	shared := c.sharedWords()
 	members := map[string][]int{}
 	info := map[string]fact{}
+	noAnswer := map[string]bool{}
 
 	for i, e := range c.Entries {
 		for _, f := range c.facts(e, shared) {
@@ -224,6 +256,16 @@ func Build(ds *card.Dataset) *Catalog {
 		}
 	}
 
+	for _, g := range c.connectedGroups() {
+		key := string(Connected) + ":" + g.lead
+		members[key] = g.members
+		info[key] = fact{family: Connected, value: g.lead, label: g.name}
+
+		if g.skip {
+			noAnswer[key] = true
+		}
+	}
+
 	keys := make([]string, 0, len(members))
 	for k := range members {
 		keys = append(keys, k)
@@ -237,11 +279,12 @@ func Build(ds *card.Dataset) *Catalog {
 		f := info[k]
 		idx := len(c.Categories)
 		c.Categories = append(c.Categories, Category{
-			Key:     k,
-			Family:  f.family,
-			Tier:    TierOf(f.family),
-			Value:   f.label,
-			Members: members[k],
+			Key:      k,
+			Family:   f.family,
+			Tier:     TierOf(f.family),
+			Value:    f.label,
+			Members:  members[k],
+			NoAnswer: noAnswer[k],
 		})
 		c.byKey[k] = idx
 
@@ -268,11 +311,13 @@ func (c *Catalog) In(e, k int) bool {
 }
 
 // DefaultPrinting returns the printing that a puzzle shows: the oldest
-// printing with an image that is not a maverick render. It returns the oldest
-// printing with an image when all are maverick renders, and nil when no
-// printing has an image.
+// printing with an image that is neither an anomaly nor a maverick render.
+// A card that began as an anomaly and was reprinted in a house so shows its
+// house printing. Without such a printing it takes the oldest that is not a
+// maverick render (an anomaly-only card), then the oldest with an image. It
+// returns nil when no printing has an image.
 func DefaultPrinting(cd *card.Card) *card.Printing {
-	var fallback *card.Printing
+	var plain, noMaverick, first *card.Printing
 
 	for i := range cd.Printings {
 		p := &cd.Printings[i]
@@ -280,16 +325,27 @@ func DefaultPrinting(cd *card.Card) *card.Printing {
 			continue
 		}
 
-		if !p.Maverick {
-			return p
+		if first == nil {
+			first = p
 		}
 
-		if fallback == nil {
-			fallback = p
+		if !p.Maverick && noMaverick == nil {
+			noMaverick = p
+		}
+
+		if !p.Maverick && !p.Anomaly && plain == nil {
+			plain = p
 		}
 	}
 
-	return fallback
+	switch {
+	case plain != nil:
+		return plain
+	case noMaverick != nil:
+		return noMaverick
+	default:
+		return first
+	}
 }
 
 // sharedWords returns the title words that MinTitleWord or more distinct
@@ -351,6 +407,14 @@ func (c *Catalog) facts(e Entry, shared map[string]string) []fact {
 		out = append(out, c.cardFacts(cd)...)
 	}
 
+	for _, name := range characterTitles[folded] {
+		add(Character, Fold(name), name)
+	}
+
+	if l, ok := firstLetter(cd.Title); ok {
+		add(FirstLetter, l, strings.ToUpper(l))
+	}
+
 	if cd.Printings[0].Set != "" {
 		add(FirstSet, cd.Printings[0].Set, c.setName(cd.Printings[0].Set))
 	}
@@ -390,6 +454,11 @@ func (c *Catalog) facts(e Entry, shared map[string]string) []fact {
 		{Robot, robotTitles[folded]},
 		{Idiom, idiomTitles[folded]},
 		{Pun, punTitles[folded]},
+		{Rank, len(words) > 0 && rankWords[words[0]] && !notRanks[folded]},
+		{HouseTitle, c.namesHouse(folded)},
+		{FlavorSpeaker, speaker.MatchString(strings.TrimSpace(e.Print.Flavor))},
+		{Reprinted, distinctSets(cd) >= ReprintSets},
+		{ReprintedAnomaly, reprintedAnomaly(cd)},
 	} {
 		if wp.ok {
 			add(wp.family, "", "")
@@ -431,6 +500,14 @@ func (c *Catalog) cardFacts(cd *card.Card) []fact {
 	if cd.Power != nil && !cd.Power.X && cd.Type == "creature" {
 		n := strconv.Itoa(cd.Power.N)
 		add(Power, n, n)
+
+		if cd.Armor > 0 && cd.Power.N == cd.Armor {
+			add(PowerShape, "eqarmor", "Power equals armor")
+		}
+
+		if cd.Power.N >= BigPower {
+			add(PowerShape, "big", fmt.Sprintf("Big creatures (power %d+)", BigPower))
+		}
 	}
 
 	if cd.Armor > 0 {
@@ -441,6 +518,29 @@ func (c *Catalog) cardFacts(cd *card.Card) []fact {
 	if cd.Aember > 0 {
 		n := strconv.Itoa(cd.Aember)
 		add(Aember, n, n)
+	}
+
+	for k, n := range cd.Enhance {
+		if n > 0 && enhanceIcons[k] {
+			add(Enhance, k, c.label("enhance", k))
+		}
+	}
+
+	for _, f := range cd.Flags {
+		if l, ok := specialKinds[f]; ok {
+			add(Special, f, l)
+		}
+	}
+
+	text := rulesText(cd.Text)
+	for _, rt := range rulesTerms {
+		if rt.re.MatchString(text) {
+			add(RulesTerm, rt.value, rt.label)
+		}
+	}
+
+	if len(cd.Mentions) > 0 {
+		add(Mentions, "", "")
 	}
 
 	slices.SortFunc(out, func(a, b fact) int {
@@ -471,4 +571,44 @@ func (c *Catalog) setName(slug string) string {
 // stays: "j'reen" is "J'reen".
 func titleCase(s string) string {
 	return Capitalize(strings.Join(strings.Fields(s), " "))
+}
+
+// namesHouse reports whether a folded title has a house name as words, such
+// as "Hand of Dis" or "Star Alliance Plant".
+func (c *Catalog) namesHouse(folded string) bool {
+	padded := " " + folded + " "
+
+	for _, name := range c.Labels["houses"] {
+		if f := Fold(name); f != "" && strings.Contains(padded, " "+f+" ") {
+			return true
+		}
+	}
+
+	return false
+}
+
+// distinctSets counts the sets that printed the card.
+func distinctSets(cd *card.Card) int {
+	seen := map[string]bool{}
+	for _, p := range cd.Printings {
+		seen[p.Set] = true
+	}
+
+	return len(seen)
+}
+
+// reprintedAnomaly reports whether a card has an anomaly printing and a
+// printing that is not an anomaly.
+func reprintedAnomaly(cd *card.Card) bool {
+	var anomaly, plain bool
+
+	for _, p := range cd.Printings {
+		if p.Anomaly {
+			anomaly = true
+		} else {
+			plain = true
+		}
+	}
+
+	return anomaly && plain
 }
