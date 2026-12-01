@@ -419,7 +419,6 @@ a.cal-day:hover {
   line-height: 1.2;
   text-align: center;
   overflow-wrap: anywhere;
-  min-height: 2.4em;
 }
 
 .tile.selected .pick {
@@ -1026,4 +1025,17 @@ body:not(:has(#game[data-over])) .gallery-link {
 
 .guess.tier-purple {
   background: var(--tier-purple);
+}
+
+/* The caption takes only the lines it needs. A tile is as tall as the
+   tallest tile of its row, so a 1-line title has space under it only next to
+   a 2-line title. The space under the caption matches the space above the
+   image. */
+.tile .cap {
+  padding-bottom: 1px;
+}
+
+.tile .pick {
+  gap: 2px;
+  justify-content: flex-start;
 }
