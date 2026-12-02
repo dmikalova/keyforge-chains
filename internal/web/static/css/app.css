@@ -701,13 +701,13 @@ dialog.zoom::backdrop {
   right: 0.75rem;
 }
 
-.zoom dl {
+.zoom-info dl {
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 0.15rem 0.75rem;
 }
 
-.zoom dt {
+.zoom-info dt {
   color: var(--muted);
 }
 

@@ -461,6 +461,11 @@ func (c *checker) peek(sel, when string) {
 	shown := c.eval(`(() => { const p = document.getElementById('peek'); ` +
 		`return p && !p.hidden ? p.querySelector('h2')?.innerText ?? 'empty' : 'hidden' })()`)
 	c.expect("hover shows a peek "+when, shown != "hidden" && shown != "empty", shown)
+	// The peek lives outside the zoom dialog. Its facts must still show as
+	// two columns, like the zoom.
+	grid := c.eval(`(() => { const d = document.querySelector('#peek dl'); ` +
+		`return d ? getComputedStyle(d).display : 'none' })()`)
+	c.expect("the peek facts are a grid "+when, grid == "grid", grid)
 	// No screenshot: a screenshot fires the events that hide the peek.
 
 	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, 1, 1)))
