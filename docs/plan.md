@@ -124,7 +124,8 @@ The generator writes an exact label for each group, for example "Power 3",
 - A player can make 4 mistakes. A guess with 3 correct cards shows "One
   away…".
 - A solved group becomes a colored row with its label.
-- After 4 mistakes, the page shows the groups that are not solved.
+- After 4 mistakes, the player can keep guessing or show the answers (see
+  "Keep going after the loss").
 - Share copies an emoji grid with the puzzle number and the date.
 - A long press (phone), a hover (desk) or the ⓘ button opens a zoom of the
   card. The zoom shows the large image, title, house, type, traits, power,
@@ -226,6 +227,33 @@ The user was asleep. These decisions were made without a question.
 28. **`mage ui:check` reads the answers from the database.** Without `-db`,
     `uicheck` checks a deployed site: it opens a random day and makes 3
     guesses, which cannot end a game, so it adds no play to the totals.
+
+## Keep going after the loss (2026-12-02)
+
+The game follows KeyFordle here.
+
+- After the 4th mistake the game is a loss, and the totals count it one
+  time, with the groups that were found before it. The board stays.
+- The page says "Out of mistakes after 4 tries." and offers "Continue?" and
+  "Show answers". After "Continue?" it says "Still guessing. Your result
+  counts as a miss." and keeps "Show answers".
+- The player can keep guessing until every group is found. The server still
+  checks each guess, so no answer reaches the browser before the end. The
+  guesses after the loss never count in the totals, and a late solve is not
+  a win: the result says "Solved after N mistakes" and "It counts as a
+  miss."
+- "Show answers" shows the groups that are left. The guesses made before it
+  stay; no guess counts after it.
+- The page shows the result, the totals and the gallery links (`data-over`)
+  only when the board is fully shown: a win, a late solve or "Show answers".
+- The guess history shows "Out of mistakes. Kept going:" before the first
+  guess after the loss. The share grid has the line "(out of mistakes, kept
+  going)" at the same place.
+- The browser stores the two choices with the guesses. A game lost before
+  this change has no stored choice; its status is "lost", so it opens with
+  the answers shown, as it did then.
+- A request can send up to 64 guesses, because a player who keeps going can
+  make more than 4 mistakes.
 
 ## Fast generation (2026-12-01)
 
