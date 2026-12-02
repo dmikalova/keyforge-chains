@@ -15,6 +15,7 @@ import (
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/fixture"
+	"github.com/dmikalova/keyforge-chains/internal/game"
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 	"github.com/dmikalova/keyforge-chains/internal/store"
 )
@@ -344,7 +345,7 @@ func TestGuessRejectsBadInput(t *testing.T) {
 	ts, _ := newTestServer(t)
 	get(t, ts, "/d/2018-11-15")
 
-	tooMany := make([][]int, 20)
+	tooMany := make([][]int, game.MaxGuesses+1)
 
 	for _, sig := range []map[string]any{
 		{"puzzle": "nonsense"},
@@ -379,3 +380,106 @@ func TestNoData(t *testing.T) {
 type emptySource struct{}
 
 func (emptySource) Current() *catalog.Snapshot { return nil }
+
+// TestKeepGoingAfterTheLoss loses a game, keeps guessing to the end, and
+// checks that the totals count one loss and that the board is shown only at
+// the end.
+func TestKeepGoingAfterTheLoss(t *testing.T) {
+	ts, fs := newTestServer(t)
+	get(t, ts, "/d/2018-11-15")
+	p := fs.puzzles["2018-11-15"]
+
+	// 4 wrong guesses: card i of each group.
+	var guesses [][]int
+
+	for i := range 4 {
+		var g []int
+		for _, gr := range p.Groups {
+			g = append(g, gr.Cards[i])
+		}
+
+		guesses = append(guesses, g)
+	}
+
+	_, body := post(
+		t,
+		ts,
+		map[string]any{"puzzle": p.ID, "guesses": guesses[:3], "pick": guesses[3]},
+	)
+	if !strings.Contains(body, "Continue?") || strings.Contains(body, "data-over") ||
+		!strings.Contains(body, `"status":"lost"`) {
+		t.Fatalf("the loss does not offer a choice: %s", body)
+	}
+
+	if strings.Contains(body, p.Groups[0].Label) {
+		t.Error("the loss shows a group label before the reveal")
+	}
+
+	if fs.records != 1 || fs.stats[p.ID].Solves != 0 {
+		t.Fatalf("records = %d, stats %+v", fs.records, fs.stats[p.ID])
+	}
+
+	// Without the choice, a guess is not taken.
+	_, body = post(
+		t,
+		ts,
+		map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": p.Groups[0].Cards[:]},
+	)
+	if strings.Contains(body, ">"+html.EscapeString(p.Groups[0].Label)+"<") {
+		t.Error("a guess was taken before the player chose to keep going")
+	}
+
+	// Keep going and find every group.
+	for gi, g := range p.Groups {
+		_, body = post(t, ts, map[string]any{
+			"puzzle": p.ID, "guesses": guesses, "pick": g.Cards[:], "continued": true,
+		})
+
+		guesses = append(guesses, g.Cards[:])
+
+		if gi < 3 &&
+			(strings.Contains(body, "data-over") || !strings.Contains(body, "Still guessing")) {
+			t.Fatalf("group %d: the board ended early: %s", gi, body)
+		}
+	}
+
+	if !strings.Contains(body, "data-over") || !strings.Contains(body, "Solved after 4 mistakes") {
+		t.Errorf("the end after the loss: %s", body)
+	}
+
+	if fs.records != 1 || fs.stats[p.ID].Solves != 0 {
+		t.Errorf("the late solve changed the totals: records %d, %+v", fs.records, fs.stats[p.ID])
+	}
+}
+
+func TestShowAnswersAfterTheLoss(t *testing.T) {
+	ts, fs := newTestServer(t)
+	get(t, ts, "/d/2018-11-15")
+	p := fs.puzzles["2018-11-15"]
+
+	var guesses [][]int
+
+	for i := range 4 {
+		var g []int
+		for _, gr := range p.Groups {
+			g = append(g, gr.Cards[i])
+		}
+
+		guesses = append(guesses, g)
+	}
+
+	_, body := post(t, ts, map[string]any{"puzzle": p.ID, "guesses": guesses, "revealed": true})
+	if !strings.Contains(body, "data-over") || !strings.Contains(body, "Next time!") {
+		t.Errorf("Show answers did not end the board: %s", body)
+	}
+
+	for _, g := range p.Groups {
+		if !strings.Contains(body, html.EscapeString(g.Label)) {
+			t.Errorf("the reveal does not show %q", g.Label)
+		}
+	}
+
+	if fs.records != 0 {
+		t.Errorf("a restore with the reveal recorded %d plays", fs.records)
+	}
+}

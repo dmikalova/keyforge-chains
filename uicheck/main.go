@@ -348,14 +348,95 @@ func (c *checker) lose() {
 		c.guess(pos)
 	}
 
-	c.expect("loss", c.text(".result h2") == "Next time!", c.text(".result h2"))
+	// After the 4th mistake the board stays, with a choice.
+	c.expect("the loss offers a choice", c.count(".lost-choice") == 1 && c.count(".result") == 0,
+		c.text(".lost-choice"))
+	c.expect("no board end before the reveal", c.count("#game[data-over]") == 0, "")
+	c.shot("lost-choice")
+
+	c.jsClick(`.lost-choice button.primary`)
+	c.wait(1200 * time.Millisecond)
 	c.expect(
-		"groups revealed",
-		c.count("#game .row.revealed") == 4,
-		strconv.Itoa(c.count("#game .row.revealed")),
+		"keep guessing",
+		strings.Contains(c.text(".lost-choice"), "Still guessing"),
+		c.text(".lost-choice"),
+	)
+
+	// Find 2 groups after the loss, then show the answers.
+	for _, gi := range []int{2, 0} {
+		c.guess(a.Groups[gi].Cards)
+	}
+
+	c.expect(
+		"groups after the loss",
+		c.count("#game .row") == 2,
+		strconv.Itoa(c.count("#game .row")),
+	)
+	c.expect(
+		"the history marks the loss",
+		c.count(".history .after-loss-line") == 1 && c.count(".history li.late") == 2,
+		strconv.Itoa(c.count(".history li.late")),
+	)
+	c.noSideScroll("still guessing")
+	c.shot("still-guessing")
+
+	c.jsClick(`.lost-choice button:not(.primary)`)
+	c.wait(1200 * time.Millisecond)
+
+	c.expect("loss", c.text(".result h2") == "Next time!", c.text(".result h2"))
+	c.expect("the rest revealed", c.count("#game .row.revealed") == 2 && c.count("#game .row") == 4,
+		strconv.Itoa(c.count("#game .row.revealed")))
+	c.expect("board end after the reveal", c.count("#game[data-over]") == 1, "")
+	c.expect(
+		"the share grid marks the loss",
+		strings.Contains(c.text(".grid-share"), "kept going"),
+		c.text(".grid-share"),
 	)
 	c.noSideScroll("lost")
 	c.shot("lost")
+
+	c.solveAfterLoss()
+}
+
+// lateDay is the day that the check solves after the loss.
+const lateDay = "2018-11-17"
+
+// solveAfterLoss loses a day, keeps guessing and finds every group.
+func (c *checker) solveAfterLoss() {
+	c.open("/d/" + lateDay)
+
+	a := c.answer(lateDay)
+
+	for i := range 4 {
+		var pos []int
+		for g := range 4 {
+			pos = append(pos, a.Groups[g].Cards[i])
+		}
+
+		c.guess(pos)
+	}
+
+	c.jsClick(`.lost-choice button.primary`)
+	c.wait(1200 * time.Millisecond)
+
+	for gi := range a.Groups {
+		c.guess(a.Groups[gi].Cards)
+	}
+
+	h := c.text(".result h2")
+	c.expect("solved after the loss", h == "Solved after 4 mistakes", h)
+	c.expect(
+		"board end after the last group",
+		c.count("#game[data-over]") == 1 && c.count("#game .row") == 4,
+		"",
+	)
+	c.noSideScroll("solved late")
+	c.shot("solved-late")
+
+	// A reload shows the same end.
+	c.open("/d/" + lateDay)
+	c.wait(800 * time.Millisecond)
+	c.expect("the late solve comes back", c.text(".result h2") == h, c.text(".result h2"))
 }
 
 // calendar opens the day picker and moves to the next month.

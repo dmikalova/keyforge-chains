@@ -39,7 +39,7 @@ func testPuzzle() *puzzle.Puzzle {
 
 func TestShareAndStats(t *testing.T) {
 	p := testPuzzle()
-	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 1, 2, 3}})
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 1, 2, 3}}, false, false)
 
 	if got := ShareText(
 		p,
@@ -150,7 +150,7 @@ func TestHistory(t *testing.T) {
 		cards[i] = NewCardView(i, c)
 	}
 
-	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {2, 1, 0, 3}})
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {2, 1, 0, 3}}, false, false)
 	v := NewGameView(p, &cards, &s, nil, nil)
 
 	want := []struct{ result, tag, color string }{

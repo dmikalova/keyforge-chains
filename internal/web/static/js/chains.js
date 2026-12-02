@@ -40,17 +40,24 @@
         pick: [],
         order: s && validOrder(s.order) ? s.order : order,
         status: s && s.status ? s.status : "",
+        // A game lost before players could keep going was saved without
+        // these choices. It showed the answers, so it opens revealed.
+        continued: s ? Boolean(s.continued) : false,
+        revealed: s ? (s.revealed ?? s.status === "lost") : false,
         _busy: false,
         _cal: false,
       };
     },
 
-    save(id, guesses, order, status) {
+    save(id, guesses, order, status, continued, revealed) {
       if (!guesses.length && !read(id)) {
         return;
       }
       try {
-        localStorage.setItem(storageKey(id), JSON.stringify({ guesses, order, status }));
+        localStorage.setItem(
+          storageKey(id),
+          JSON.stringify({ guesses, order, status, continued, revealed }),
+        );
       } catch {
         // Storage is full or blocked; the game still works for this visit.
       }

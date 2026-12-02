@@ -1039,3 +1039,32 @@ body:not(:has(#game[data-over])) .gallery-link {
   gap: 2px;
   justify-content: flex-start;
 }
+
+/* After the 4th mistake: keep guessing or show the answers. */
+.lost-choice {
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  text-align: center;
+}
+
+.lost-choice p {
+  font-weight: 600;
+}
+
+.after-loss-line {
+  margin-top: 0.4rem;
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.guess.late:not(.correct) {
+  opacity: 0.8;
+}
+
+.late-note {
+  color: var(--muted);
+}

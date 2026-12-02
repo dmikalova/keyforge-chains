@@ -194,6 +194,11 @@ type GuessView struct {
 	Tag string
 	// Color is the tier color of a right guess, or "".
 	Color string
+	// AfterLoss is true for the first guess after the 4th mistake. The
+	// history shows a line before it.
+	AfterLoss bool
+	// Late is true for every guess after the 4th mistake.
+	Late bool
 }
 
 // history returns the guess history of a state.
@@ -203,6 +208,8 @@ func history(p *puzzle.Puzzle, cards *[puzzle.Size]CardView, s *game.State) []Gu
 
 	for i, g := range s.Guesses {
 		gv := GuessView{Result: "wrong", Tag: "Wrong"}
+		gv.Late = s.LostAt > 0 && i >= s.LostAt
+		gv.AfterLoss = s.LostAt > 0 && i == s.LostAt
 
 		if i < len(s.Results) {
 			switch s.Results[i] {
@@ -240,7 +247,15 @@ type GameView struct {
 	// MistakesLeft counts down from game.MaxMistakes.
 	MistakesLeft int
 	Over, Won    bool
-	Toast        string
+	// Lost is true after the 4th mistake. Waiting is true while the player
+	// has not chosen to keep guessing or to see the answers; Continued is
+	// true when the player keeps guessing.
+	Lost, Waiting, Continued bool
+	// Mistakes counts every mistake, also the ones after the loss.
+	Mistakes int
+	// SolvedLate is true when the player found every group after the loss.
+	SolvedLate bool
+	Toast      string
 	// Seq changes with each guess, so a new toast replaces the old one.
 	Seq   int
 	Share string
@@ -264,6 +279,11 @@ func NewGameView(
 		MistakesLeft: max(game.MaxMistakes-s.Mistakes, 0),
 		Over:         s.Over(),
 		Won:          s.Won(),
+		Lost:         s.Lost(),
+		Waiting:      s.Waiting(),
+		Continued:    s.Lost() && s.Continued && !s.Over(),
+		Mistakes:     s.Mistakes,
+		SolvedLate:   s.Lost() && s.AllSolved(),
 		Seq:          len(s.Guesses),
 	}
 

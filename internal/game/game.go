@@ -14,9 +14,9 @@ import (
 // MaxMistakes is how many wrong guesses end the game.
 const MaxMistakes = 4
 
-// MaxGuesses bounds the guesses that a request can send. A game has at most
-// 4 right and 4 wrong guesses.
-const MaxGuesses = 16
+// MaxGuesses bounds the guesses that a request can send. A player who keeps
+// going after the loss can make more than 4 wrong guesses.
+const MaxGuesses = 64
 
 // Result is what the last guess did.
 type Result int
@@ -52,28 +52,56 @@ type State struct {
 	Mistakes int
 	// Last is the result of the last guess.
 	Last Result
+	// Continued is true when the player chose to keep guessing after the
+	// loss.
+	Continued bool
+	// Revealed is true when the player chose to see the answers.
+	Revealed bool
+	// LostAt is the number of guesses when the last mistake came, or 0.
+	LostAt int
 }
 
-// Won reports whether the player solved every group.
-func (s *State) Won() bool { return len(s.Solved) == puzzle.Groups }
+// AllSolved reports whether the player found every group, before or after
+// the loss.
+func (s *State) AllSolved() bool { return len(s.Solved) == puzzle.Groups }
 
-// Lost reports whether the player made MaxMistakes mistakes.
-func (s *State) Lost() bool { return !s.Won() && s.Mistakes >= MaxMistakes }
+// Lost reports whether the player made MaxMistakes mistakes. A win stops the
+// game, so a lost game had its last mistake before the last group.
+func (s *State) Lost() bool { return s.Mistakes >= MaxMistakes }
 
-// Over reports whether the game ended.
-func (s *State) Over() bool { return s.Won() || s.Lost() }
+// Won reports whether the player found every group before the loss.
+func (s *State) Won() bool { return s.AllSolved() && !s.Lost() }
+
+// Finished reports whether the result is known: a win or a loss. The totals
+// count a game when it is finished.
+func (s *State) Finished() bool { return s.Won() || s.Lost() }
+
+// Over reports whether the board is fully shown: a win, or a loss after the
+// player found the rest or chose to see the answers. Only then does the page
+// show the result and the gallery links.
+func (s *State) Over() bool {
+	return s.Won() || (s.Lost() && (s.AllSolved() || s.Revealed))
+}
+
+// Waiting reports whether the player lost and has not chosen yet to keep
+// guessing or to see the answers.
+func (s *State) Waiting() bool { return s.Lost() && !s.Over() && !s.Continued }
 
 // IsSolved reports whether group g is solved.
 func (s *State) IsSolved(g int) bool { return slices.Contains(s.Solved, g) }
 
 // Replay applies the guesses in order. The result is the state after the
-// last guess.
-func Replay(c *puzzle.Content, guesses [][]int) State {
-	var s State
+// last guess. continued and revealed are the choices of the player; they
+// count only after the loss.
+func Replay(c *puzzle.Content, guesses [][]int, continued, revealed bool) State {
+	s := State{Continued: continued}
 
 	for _, g := range guesses {
 		s.Apply(c, g)
 	}
+
+	// The reveal comes after the guesses that the player made before it.
+	s.Revealed = revealed
 
 	return s
 }
@@ -81,7 +109,7 @@ func Replay(c *puzzle.Content, guesses [][]int) State {
 // Apply applies one guess.
 func (s *State) Apply(c *puzzle.Content, cards []int) {
 	g, ok := s.normalize(c, cards)
-	if !ok || s.Over() {
+	if !ok || s.Over() || s.Waiting() {
 		s.Last = Invalid
 
 		return
@@ -118,6 +146,10 @@ func (s *State) Apply(c *puzzle.Content, cards []int) {
 
 	s.Results = append(s.Results, s.Last)
 	s.Mistakes++
+
+	if s.Mistakes == MaxMistakes {
+		s.LostAt = len(s.Guesses)
+	}
 }
 
 // normalize checks that a guess is 4 distinct free card positions and sorts
@@ -179,6 +211,9 @@ func (s *State) Remaining(c *puzzle.Content, order []int) []int {
 	return out
 }
 
+// AfterLossLine separates the guesses after the 4th mistake in the grid.
+const AfterLossLine = "(out of mistakes, kept going)"
+
 // tierSquares are the emoji of the tiers, as in Connections.
 var tierSquares = []string{"🟨", "🟩", "🟦", "🟪"}
 
@@ -188,7 +223,12 @@ func (s *State) Grid(c *puzzle.Content) string {
 	groupOf := c.GroupOf()
 	lines := make([]string, 0, len(s.Guesses))
 
-	for _, g := range s.Guesses {
+	for i, g := range s.Guesses {
+		// The guesses after the loss come after a line that says so.
+		if s.LostAt > 0 && i == s.LostAt {
+			lines = append(lines, AfterLossLine)
+		}
+
 		var b strings.Builder
 
 		for _, p := range g {

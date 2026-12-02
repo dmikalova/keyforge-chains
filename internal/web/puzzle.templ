@@ -1,6 +1,10 @@
 package web
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/dmikalova/keyforge-chains/internal/game"
+)
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
 templ PuzzlePage(v PageView) {
@@ -10,7 +14,7 @@ templ PuzzlePage(v PageView) {
 			<main
 				id="play"
 				data-signals={ stateExpr(v) }
-				data-effect="chains.save($puzzle, $guesses, $order, $status)"
+				data-effect="chains.save($puzzle, $guesses, $order, $status, $continued, $revealed)"
 				data-init="$guesses.length > 0 && @post('/guess')"
 			>
 				@dayNav(v.Nav, v.Cal)
@@ -131,24 +135,56 @@ templ Game(g GameView) {
 		} else {
 			<div class="status">
 				<p id={ "toast-" + itoa(g.Seq) } class="toast" role="status">{ g.Toast }</p>
-				<p class="mistakes">
-					<span>Mistakes left:</span>
-					for _, ok := range mistakeDots(g.MistakesLeft) {
-						<span class={ "dot", templ.KV("used", !ok) } aria-hidden="true"></span>
-					}
-					<span class="sr">{ itoa(g.MistakesLeft) }</span>
-				</p>
+				if g.Lost {
+					<p class="mistakes">Mistakes: { itoa(g.Mistakes) }</p>
+				} else {
+					<p class="mistakes">
+						<span>Mistakes left:</span>
+						for _, ok := range mistakeDots(g.MistakesLeft) {
+							<span class={ "dot", templ.KV("used", !ok) } aria-hidden="true"></span>
+						}
+						<span class="sr">{ itoa(g.MistakesLeft) }</span>
+					</p>
+				}
 			</div>
-			<div class="controls">
-				<button type="button" data-on:click="$order = chains.shuffle($order)">Shuffle</button>
-				<button type="button" data-attr:disabled="$pick.length === 0" data-on:click="$pick = []">Deselect all</button>
-				<button type="button" class="primary" data-indicator:_busy data-attr:disabled="$pick.length !== 4 || $_busy" data-on:click="@post('/guess')">Submit</button>
-			</div>
+			if g.Lost {
+				@lostChoice(g)
+			}
+			if !g.Waiting {
+				@controls()
+			}
 		}
 		if len(g.History) > 0 {
 			@historyList(g.History)
 		}
 	</section>
+}
+
+// lostChoice is the choice after the 4th mistake, as in KeyFordle: keep
+// guessing, or see the answers. The game counts as a loss either way.
+templ lostChoice(g GameView) {
+	<div class="lost-choice" role="status">
+		if g.Continued {
+			<p>Still guessing. Your result counts as a miss.</p>
+		} else {
+			<p>Out of mistakes after { itoa(game.MaxMistakes) } tries.</p>
+		}
+		<div class="controls">
+			if !g.Continued {
+				<button type="button" class="primary" data-on:click="$continued = true; @post('/guess')">Continue?</button>
+			}
+			<button type="button" data-on:click="$revealed = true; $pick = []; @post('/guess')">Show answers</button>
+		</div>
+	</div>
+}
+
+// controls are the buttons under the board while the player can guess.
+templ controls() {
+	<div class="controls">
+				<button type="button" data-on:click="$order = chains.shuffle($order)">Shuffle</button>
+				<button type="button" data-attr:disabled="$pick.length === 0" data-on:click="$pick = []">Deselect all</button>
+				<button type="button" class="primary" data-indicator:_busy data-attr:disabled="$pick.length !== 4 || $_busy" data-on:click="@post('/guess')">Submit</button>
+	</div>
 }
 
 // historyList shows the guesses, oldest first. It shows only what the
@@ -159,7 +195,10 @@ templ historyList(h []GuessView) {
 		<h2>Your guesses</h2>
 		<ol>
 			for _, gv := range h {
-				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != "") }>
+				if gv.AfterLoss {
+					<li class="after-loss-line">Out of mistakes. Kept going:</li>
+				}
+				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != ""), templ.KV("late", gv.Late) }>
 					<span class="guess-cards">
 						for _, c := range gv.Cards {
 							<button type="button" class="hist-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } title={ c.Title } aria-label={ "Card details: " + c.Title }>
@@ -218,6 +257,9 @@ templ result(g GameView) {
 			} else {
 				<h2>Solved!</h2>
 			}
+		} else if g.SolvedLate {
+			<h2>Solved after { itoa(g.Mistakes) } mistakes</h2>
+			<p class="late-note">It counts as a miss.</p>
 		} else {
 			<h2>Next time!</h2>
 		}
@@ -290,7 +332,7 @@ templ helpDialog() {
 			<h2>How to play</h2>
 			<ul>
 				<li>Find 4 groups of 4 cards. Each group shares one thing, such as a house, a power, an artist or a word in the title.</li>
-				<li>Tap 4 cards, then tap Submit. You can make 4 mistakes.</li>
+				<li>Tap 4 cards, then tap Submit. After 4 mistakes the game counts as a miss, but you can keep guessing or show the answers.</li>
 				<li><strong>One away</strong> means 3 of your 4 cards are in the same group.</li>
 				<li>Each puzzle has exactly one answer. Some cards fit more than one group, so watch for red herrings!</li>
 				<li>Long-press a card, hover over it, or tap its i button to see the card.</li>
