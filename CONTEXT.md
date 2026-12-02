@@ -9,7 +9,8 @@ has an 8-letter ID and the URL `/p/<id>`.
 
 ## Day
 
-From 00:00 UTC to 00:00 UTC. Day 1 is 2018-11-15, the KeyForge release.
+From local midnight to local midnight. Day 1 is 2018-11-15, the KeyForge
+release.
 The puzzle number of a day is its day number.
 
 ## Group

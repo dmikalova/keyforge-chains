@@ -8,7 +8,7 @@ The plan and the decisions are in [docs/plan.md](docs/plan.md).
 
 ## How it works
 
-1. A new day starts at 00:00 UTC. The first request for a day makes the
+1. A new day starts at local midnight. The first request for a day makes the
    day's puzzle and stores it in Postgres. Every day back to 2018-11-15
    (puzzle #1) has a puzzle.
 2. The generator picks one category from each tier (easy, medium, hard, very

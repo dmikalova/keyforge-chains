@@ -6,7 +6,7 @@ Connections. A player sees 16 KeyForge cards and sorts them into 4 groups of
 
 ## Goals
 
-- Show one shared puzzle each day. A new day starts at 00:00 UTC.
+- Show one shared puzzle each day. A new day starts at local midnight.
 - Show every past day, back to 2018-11-15 (the KeyForge release). That day is
   puzzle #1.
 - Let a player jump to a random day. (Until 2026-12-01, Random made a new
@@ -227,6 +227,35 @@ The user was asleep. These decisions were made without a question.
 28. **`mage ui:check` reads the answers from the database.** Without `-db`,
     `uicheck` checks a deployed site: it opens a random day and makes 3
     guesses, which cannot end a game, so it adds no play to the totals.
+
+## Local midnight (2026-12-02)
+
+The shared puzzle of a day changes at the player's local midnight. The same
+rule is in keyfordle and keyforge-bingo, so the cookie contract is the same
+on the three sites.
+
+- **The cookie.** `chains.js` writes `tz`, the IANA time zone of the browser
+  (`Intl.DateTimeFormat().resolvedOptions().timeZone`), on each page load
+  when it changed. Domain `keyforge.cards`, Path `/`, SameSite Lax, Secure,
+  Max-Age 1 year, not HttpOnly. On `localhost` it has no domain.
+- **The server.** It reads `tz` and checks it with `time.LoadLocation`. A
+  missing cookie, a name over 64 characters, `Local` or an unknown name
+  gives UTC. The binary embeds `time/tzdata`, so the zones work in the
+  distroless image.
+- **What is local.** `/`, the calendar (its today mark and its last day),
+  the next-day arrow and Random use the local today. Puzzle content,
+  storage, totals and link preview images do not change.
+- **Future days.** A day is playable when it has started somewhere on
+  Earth: it is not after the date at UTC+14 now. `/d/<day>`,
+  `/og/d/<day>.png` and `POST /guess` refuse a later day.
+- **First visit.** Without the cookie, `/` shows the UTC day. The script
+  sets the cookie. If it just set a new zone and the local day is not the
+  day of the page, it loads `/` again, one time a day (a flag in
+  `sessionStorage`). A page of a given day never reloads or redirects.
+- **Caching.** The day pages and the calendar send `Vary: Cookie`, and the
+  day pages also send `Cache-Control: no-cache`.
+- **The browser.** Progress is stored by day already. The countdown to the
+  next puzzle and the "new puzzle" banner now use local midnight.
 
 ## Keep going after the loss (2026-12-02)
 
