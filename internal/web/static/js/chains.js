@@ -277,7 +277,16 @@
       return "";
     }
   })();
-  const cookieZone = (document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || "";
+  const cookieZone = (() => {
+    const raw = (document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || "";
+    // Another site may have escaped the name. Compare the name itself, so
+    // the sites do not rewrite the cookie in turns.
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return raw;
+    }
+  })();
   let zoneChanged = false;
   // The value is the zone name as it is: IANA names use only letters, digits,
   // "/", "_", "+" and "-", which a cookie can hold. The other sites read it
@@ -285,10 +294,7 @@
   if (zone && cookieZone !== zone) {
     let c = "tz=" + zone + "; Path=/; Max-Age=31536000; SameSite=Lax";
     if (location.hostname === "keyforge.cards" || location.hostname.endsWith(".keyforge.cards")) {
-      c += "; Domain=keyforge.cards";
-    }
-    if (location.protocol === "https:") {
-      c += "; Secure";
+      c += "; Domain=keyforge.cards; Secure";
     }
     document.cookie = c;
     zoneChanged = true;

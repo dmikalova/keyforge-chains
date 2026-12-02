@@ -65,6 +65,11 @@ func TestTodayIsLocal(t *testing.T) {
 		{"Pacific/Kiritimati", "2026-11-30"},
 		{"Pacific/Pago_Pago", "2026-11-29"},
 		{"Pacific%2FPago_Pago", "2026-11-29"},
+		// Etc/GMT+5 is UTC-5 (the sign is the other way): 2026-11-30 00:00.
+		{"Etc/GMT+5", "2026-11-30"},
+		{"Etc%2FGMT%2B5", "2026-11-30"},
+		// Etc/GMT+6 is UTC-6: 2026-11-29 23:00.
+		{"Etc/GMT+6", "2026-11-29"},
 		{"Not/AZone", "2026-11-30"},
 		{"Local", "2026-11-30"},
 		{strings.Repeat("A", 65), "2026-11-30"},

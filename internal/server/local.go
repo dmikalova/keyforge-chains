@@ -31,9 +31,9 @@ func zoneOf(r *http.Request) *time.Location {
 	}
 
 	// The name is written as it is, but a site that escapes it ("%2F" for
-	// "/") still works.
+	// "/") still works. PathUnescape keeps a "+", as in "Etc/GMT+5".
 	name := c.Value
-	if u, err := url.QueryUnescape(name); err == nil {
+	if u, err := url.PathUnescape(name); err == nil {
 		name = u
 	}
 

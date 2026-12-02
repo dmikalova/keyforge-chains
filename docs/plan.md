@@ -238,8 +238,10 @@ on the three sites.
   (`Intl.DateTimeFormat().resolvedOptions().timeZone`), on each page load
   when it changed. Domain `keyforge.cards`, Path `/`, SameSite Lax, Secure,
   Max-Age 1 year, not HttpOnly. The value is the zone name without
-  escaping, such as `Pacific/Kiritimati`; the server also accepts an
-  escaped name. On `localhost` it has no domain.
+  escaping, such as `Pacific/Kiritimati`. The server also accepts an
+  escaped name (`url.PathUnescape`, which keeps the "+" of `Etc/GMT+5`), and
+  the script compares the decoded value, so the sites do not rewrite the
+  cookie in turns. On `localhost` the cookie has no domain and no Secure.
 - **The server.** It reads `tz` and checks it with `time.LoadLocation`. A
   missing cookie, a name over 64 characters, `Local` or an unknown name
   gives UTC. The binary embeds `time/tzdata`, so the zones work in the
