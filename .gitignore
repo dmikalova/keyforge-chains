@@ -96,3 +96,6 @@ tmp/
 /build/
 coverage.*
 /keyforge-chains
+
+# The browser check binary that go build makes in uicheck.
+/uicheck/uicheck
