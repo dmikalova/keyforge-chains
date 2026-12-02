@@ -13,7 +13,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -711,19 +710,31 @@ func (c *checker) randomDay() {
 // first page is made for the zone that the server knew, so the script may
 // load it again one time.
 func (c *checker) localToday() {
-	const zone = "Pacific/Kiritimati"
+	// The two zones are 25 hours apart, so at any time at least one of them
+	// is on another day than UTC, and the check cannot pass by chance.
+	days := map[string]string{}
 
-	c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride(zone)))
+	for _, zone := range []string{"Pacific/Kiritimati", "Pacific/Pago_Pago"} {
+		c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride(zone)))
 
-	c.open("/")
-	c.wait(1500 * time.Millisecond)
+		c.open("/")
+		c.wait(1500 * time.Millisecond)
 
-	got := c.eval(`(document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || ''`)
-	c.expect("the tz cookie", got == url.QueryEscape(zone) || got == zone, got)
+		got := c.eval(`(document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || ''`)
+		c.expect("the tz cookie "+zone, got == zone, got)
 
-	local := c.eval(`new Date().toLocaleDateString('en-CA')`)
-	served := c.eval(`document.getElementById('play')?.dataset.today ?? ''`)
-	c.expect("/ shows the local day", served == local, served+" vs "+local)
+		local := c.eval(`new Date().toLocaleDateString('en-CA')`)
+		served := c.eval(`document.getElementById('play')?.dataset.today ?? ''`)
+		c.expect("/ shows the local day in "+zone, served == local, served+" vs "+local)
+
+		days[zone] = served
+	}
+
+	c.expect(
+		"the two zones are on two days",
+		days["Pacific/Kiritimati"] != days["Pacific/Pago_Pago"],
+		fmt.Sprint(days),
+	)
 
 	c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride("")))
 }

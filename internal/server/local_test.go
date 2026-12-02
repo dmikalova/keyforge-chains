@@ -64,6 +64,7 @@ func TestTodayIsLocal(t *testing.T) {
 		{"", "2026-11-30"},
 		{"Pacific/Kiritimati", "2026-11-30"},
 		{"Pacific/Pago_Pago", "2026-11-29"},
+		{"Pacific%2FPago_Pago", "2026-11-29"},
 		{"Not/AZone", "2026-11-30"},
 		{"Local", "2026-11-30"},
 		{strings.Repeat("A", 65), "2026-11-30"},

@@ -2,6 +2,7 @@ package server
 
 import (
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
@@ -25,11 +26,22 @@ var earliestZone = time.FixedZone("UTC+14", 14*60*60)
 // missing, too long or not a known zone.
 func zoneOf(r *http.Request) *time.Location {
 	c, err := r.Cookie(TZCookie)
-	if err != nil || c.Value == "" || len(c.Value) > maxTZ || c.Value == "Local" {
+	if err != nil {
 		return time.UTC
 	}
 
-	loc, err := time.LoadLocation(c.Value)
+	// The name is written as it is, but a site that escapes it ("%2F" for
+	// "/") still works.
+	name := c.Value
+	if u, err := url.QueryUnescape(name); err == nil {
+		name = u
+	}
+
+	if name == "" || len(name) > maxTZ || name == "Local" {
+		return time.UTC
+	}
+
+	loc, err := time.LoadLocation(name)
 	if err != nil {
 		return time.UTC
 	}
