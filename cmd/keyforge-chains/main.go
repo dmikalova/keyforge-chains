@@ -14,6 +14,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	_ "time/tzdata" // The image may have no zoneinfo; the tz cookie needs it.
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/config"

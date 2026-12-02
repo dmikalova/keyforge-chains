@@ -31,7 +31,7 @@ func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
 	id, ok := strings.CutSuffix(r.PathValue("file"), ".png")
 
 	d, valid := puzzle.ParseDay(id)
-	if !ok || !valid || d.Before(puzzle.Epoch) || d.After(s.todayDate()) {
+	if !ok || !valid || !s.playable(d) {
 		http.NotFound(w, r)
 
 		return

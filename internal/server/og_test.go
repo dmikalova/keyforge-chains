@@ -87,7 +87,7 @@ func TestOGImage(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/og/d/2018-11-14.png", "/og/d/2026-12-01.png", "/og/d/2018-11-15.jpg",
+		"/og/d/2018-11-14.png", "/og/d/2026-12-02.png", "/og/d/2018-11-15.jpg",
 		"/og/p/zzzzzzzz.png", "/og/p/bad.png",
 	} {
 		if code := head(t, ts, path).StatusCode; code != http.StatusNotFound {

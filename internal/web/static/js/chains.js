@@ -263,19 +263,66 @@
     }
   });
 
-  // The next puzzle starts at 00:00 UTC. The result shows the time to it,
-  // and today's page offers the new puzzle when the day changes.
-  const startDay = new Date().toISOString().slice(0, 10);
+  // The day changes at local midnight. localDay is the date here, as
+  // YYYY-MM-DD.
+  const localDay = (d = new Date()) => d.toLocaleDateString("en-CA");
+
+  // The tz cookie tells every *.keyforge.cards site the time zone of the
+  // player, so the server can pick the local day. The script writes it on
+  // each page load when it changed.
+  const zone = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    } catch {
+      return "";
+    }
+  })();
+  const cookieZone = (document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || "";
+  let zoneChanged = false;
+  if (zone && decodeURIComponent(cookieZone) !== zone) {
+    let c = "tz=" + encodeURIComponent(zone) + "; Path=/; Max-Age=31536000; SameSite=Lax";
+    if (location.hostname === "keyforge.cards" || location.hostname.endsWith(".keyforge.cards")) {
+      c += "; Domain=keyforge.cards";
+    }
+    if (location.protocol === "https:") {
+      c += "; Secure";
+    }
+    document.cookie = c;
+    zoneChanged = true;
+  }
+
+  // The page for today was made for the zone that the server knew. When the
+  // script just set a new zone and the local day is another day, it loads
+  // today's page again, one time. A page of a given day never reloads.
+  document.addEventListener("DOMContentLoaded", () => {
+    const served = document.getElementById("play")?.dataset.today;
+    if (!zoneChanged || location.pathname !== "/" || !served || served === localDay()) {
+      return;
+    }
+    try {
+      if (sessionStorage.getItem("chains-tz-reload") === localDay()) {
+        return;
+      }
+      sessionStorage.setItem("chains-tz-reload", localDay());
+    } catch {
+      return;
+    }
+    location.reload();
+  });
+
+  // The next puzzle starts at local midnight. The result shows the time to
+  // it, and today's page offers the new puzzle when the day changes.
+  const startDay = localDay();
   const tick = () => {
     const now = new Date();
-    const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
     const left = Math.max(0, next - now.getTime());
     const h = Math.floor(left / 3600000);
     const m = Math.floor((left % 3600000) / 60000);
     document.querySelectorAll("[data-next-puzzle]").forEach((el) => {
       el.textContent = `Next daily puzzle in ${h}h ${String(m).padStart(2, "0")}m.`;
     });
-    const today = now.toISOString().slice(0, 10);
+    const today = localDay(now);
     const banner = document.getElementById("new-day");
     if (today !== startDay && location.pathname === "/" && !banner) {
       const p = document.createElement("p");

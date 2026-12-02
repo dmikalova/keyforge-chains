@@ -13,6 +13,7 @@ templ PuzzlePage(v PageView) {
 			@header(v.Feedback)
 			<main
 				id="play"
+				data-today={ v.Nav.Today.Format("2006-01-02") }
 				data-signals={ stateExpr(v) }
 				data-effect="chains.save($puzzle, $guesses, $order, $status, $continued, $revealed)"
 				data-init="$guesses.length > 0 && @post('/guess')"
@@ -344,7 +345,7 @@ templ helpDialog() {
 				<li class="tier-blue">Hard: first set, rarity, anomaly, wordplay</li>
 				<li class="tier-purple">Very hard: artist, alliteration, robots, idioms, puns</li>
 			</ul>
-			<p>A new puzzle starts every day at 00:00 UTC. Pick any day back to 2018-11-15 from the archive, or tap Random to play a random day.</p>
+			<p>A new puzzle starts every day at midnight in your time zone. Pick any day back to 2018-11-15 from the archive, or tap Random to play a random day.</p>
 		</div>
 	</dialog>
 }

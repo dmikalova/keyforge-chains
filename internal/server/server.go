@@ -146,15 +146,13 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Server) todayDate() time.Time { return puzzle.Today(s.now()) }
-
 func (s *Server) today(w http.ResponseWriter, r *http.Request) {
-	s.serveDay(w, r, s.todayDate())
+	s.serveDay(w, r, s.localToday(r))
 }
 
 func (s *Server) day(w http.ResponseWriter, r *http.Request) {
 	d, ok := puzzle.ParseDay(r.PathValue("day"))
-	if !ok || d.Before(puzzle.Epoch) || d.After(s.todayDate()) {
+	if !ok || !s.playable(d) {
 		http.NotFound(w, r)
 
 		return
@@ -171,11 +169,13 @@ func (s *Server) serveDay(w http.ResponseWriter, r *http.Request, d time.Time) {
 		return
 	}
 
-	today := s.todayDate()
+	today := s.localToday(r)
 	nav := web.DayNav{Day: d, Today: today}
 
-	// Today's page changes at the end of the day, so no page is cached.
+	// Today's page changes at the end of the day, and the day depends on the
+	// tz cookie, so no page is cached.
 	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Vary", "Cookie")
 	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, web.CalendarFor(d, today), r)))
 }
 
@@ -324,16 +324,17 @@ func (s *Server) randomPuzzle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	today := s.todayDate()
+	today := s.localToday(r)
 	nav := web.DayNav{Today: today}
+	w.Header().Set("Vary", "Cookie")
 	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, web.CalendarFor(time.Time{}, today), r)))
 }
 
-// randomDay redirects to the puzzle of a random day, from puzzle #1 to today,
-// each day as likely. It makes no puzzle itself: the day page makes an
+// randomDay redirects to the puzzle of a random day, from puzzle #1 to the
+// player's today, each day as likely. It makes no puzzle itself: the day page makes an
 // unseen day's puzzle on its first view, as for any day.
 func (s *Server) randomDay(w http.ResponseWriter, r *http.Request) {
-	days := puzzle.Number(s.todayDate())
+	days := puzzle.Number(s.localToday(r))
 	d := puzzle.Epoch.AddDate(0, 0, rand.IntN(days))
 
 	http.Redirect(w, r, web.DayURL(d.Format(puzzle.DateLayout)), http.StatusSeeOther)
@@ -475,8 +476,8 @@ func status(st *game.State) string {
 // validID reports whether id is a day or a random puzzle ID.
 func (s *Server) validID(id string) bool {
 	if d, ok := puzzle.ParseDay(id); ok {
-		// A future day can be stored ahead, but no one sees it early.
-		return !d.Before(puzzle.Epoch) && !d.After(s.todayDate())
+		// A day that has not started anywhere stays hidden.
+		return s.playable(d)
 	}
 
 	return puzzle.ValidRandomID(id)
@@ -484,7 +485,8 @@ func (s *Server) validID(id string) bool {
 
 // calendar answers the day picker's month buttons with that month.
 func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
-	today := s.todayDate()
+	today := s.localToday(r)
+	w.Header().Set("Vary", "Cookie")
 
 	selected, _ := puzzle.ParseDay(r.URL.Query().Get("day"))
 	cal := web.CalendarFor(selected, today)

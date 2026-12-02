@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -101,6 +102,8 @@ func run(base, out, db, day string, w width) bool {
 	})
 
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
+
+	c.localToday()
 
 	if db == "" {
 		c.live(day)
@@ -701,4 +704,26 @@ func (c *checker) randomDay() {
 	c.expect("Random opens a past day", ok && err == nil &&
 		!d.Before(time.Date(2018, 11, 15, 0, 0, 0, 0, time.UTC)) && !d.After(today), url)
 	c.expect("the random day renders", c.count(".grid .tile")+c.count("#game .row") > 0, url)
+}
+
+// localToday sets the browser to a far-east time zone and checks that the
+// script writes the tz cookie and that "/" shows the day of that zone. The
+// first page is made for the zone that the server knew, so the script may
+// load it again one time.
+func (c *checker) localToday() {
+	const zone = "Pacific/Kiritimati"
+
+	c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride(zone)))
+
+	c.open("/")
+	c.wait(1500 * time.Millisecond)
+
+	got := c.eval(`(document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || ''`)
+	c.expect("the tz cookie", got == url.QueryEscape(zone) || got == zone, got)
+
+	local := c.eval(`new Date().toLocaleDateString('en-CA')`)
+	served := c.eval(`document.getElementById('play')?.dataset.today ?? ''`)
+	c.expect("/ shows the local day", served == local, served+" vs "+local)
+
+	c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride("")))
 }

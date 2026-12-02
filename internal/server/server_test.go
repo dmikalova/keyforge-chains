@@ -152,7 +152,7 @@ func TestPages(t *testing.T) {
 		{"/", http.StatusOK, "Puzzle #2938"},
 		{"/d/2018-11-15", http.StatusOK, "Puzzle #1"},
 		{"/d/2018-11-14", http.StatusNotFound, ""},
-		{"/d/2026-12-01", http.StatusNotFound, ""},
+		{"/d/2026-12-02", http.StatusNotFound, ""},
 		{"/d/nonsense", http.StatusNotFound, ""},
 		{"/p/abcdefgh", http.StatusNotFound, ""},
 		{"/p/bad", http.StatusNotFound, ""},
