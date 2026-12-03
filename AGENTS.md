@@ -32,7 +32,7 @@ at the screenshots in `tmp/ui`.
 | `internal/store`      | The Postgres queries                                      |
 | `internal/server`     | The routes                                                |
 | `internal/web`        | templ pages, view models and the embedded static files    |
-| `internal/feedback`   | The feedback form sender, copied from keyfordle           |
+| `internal/feedback`   | The feedback form sender, copied from keyforge-wordle     |
 | `internal/og`         | The link preview image of a puzzle                        |
 | `internal/config`     | Reading `/secrets/config.json` and validating it          |
 | `uicheck`             | The browser checks of `mage ui:check` (its own Go module) |
@@ -58,7 +58,7 @@ at the screenshots in `tmp/ui`.
   `/d/<day>`, `/og/d/<day>.png` and `POST /guess` refuse a later day.
 - **The day is local.** `/`, the calendar, the arrows and Random use the
   date in the zone of the `tz` cookie (UTC without it). The cookie contract
-  is shared with keyfordle and keyforge-bingo: do not change it alone.
+  is shared with keyforge-wordle and keyforge-bingo: do not change it alone.
 - **`/health` never touches the database.**
 - **The Discord webhook URL is a credential.** It never appears in a log or an
   error.

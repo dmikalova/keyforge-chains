@@ -1,5 +1,5 @@
 // Package feedback sends the feedback of the page's feedback form to the
-// maintenance Discord channel. It is a copy of keyfordle's
+// maintenance Discord channel. It is a copy of keyforge-wordle's
 // internal/feedback, with JSON errors as the rest of the API, and the puzzle
 // that the player looks at.
 //
