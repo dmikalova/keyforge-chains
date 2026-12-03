@@ -680,7 +680,20 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
   button.
 - There is no streak and no history of the player across devices.
 
+## Shared UI (2026-12-03)
+
+- Move to the shared header from keyforge-ui. Random moves into the header
+  actions. Remove the footer. The Ghost Galaxy notice moves to the About
+  dialog, and How to play moves to the Help dialog.
+- Use the shared date navigation: previous, calendar, next, Today, and Random.
+  Today is always shown, and it is off on the current day.
+- Use the mklv-ui packages in place of the local copies: `static`, `robots`,
+  `ratelimit`, `localday` (`ForRequest`, `Playable`) with `tz.js`,
+  `feedback`, and `icons`.
+- Make the pages look right in light mode.
+- Move the link preview images to the shared preview generator.
+
 ## Later
 
 - Mechanics categories from the vex mechanics data.
-- Accounts and synced progress, through the login service.
+- Accounts and synced progress, through the Go login service.
