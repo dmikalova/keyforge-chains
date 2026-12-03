@@ -150,6 +150,7 @@ func TestPages(t *testing.T) {
 		want string
 	}{
 		{"/", http.StatusOK, "Puzzle #2938"},
+		{"/", http.StatusOK, `style="fill: var(--primary-container)"`},
 		{"/d/2018-11-15", http.StatusOK, "Puzzle #1"},
 		{"/d/2018-11-14", http.StatusNotFound, ""},
 		{"/d/2026-12-02", http.StatusNotFound, ""},
