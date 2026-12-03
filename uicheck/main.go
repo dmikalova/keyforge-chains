@@ -103,6 +103,7 @@ func run(base, out, db, day string, w width) bool {
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
 
 	c.localToday()
+	c.frame(day)
 
 	if db == "" {
 		c.live(day)
@@ -308,12 +309,12 @@ func (c *checker) zoom() {
 	)
 	c.expect(
 		"gallery link after the end",
-		strings.HasPrefix(link, "https://gallery.keyforge.cards/?card="),
+		strings.HasPrefix(link, "https://gallery.keyforge.cards/card/"),
 		link,
 	)
 	c.noSideScroll("zoom")
 	c.shot("zoom")
-	c.jsClick("dialog.zoom[open] [data-close]")
+	c.jsClick("dialog.zoom[open] [data-mk-close]")
 }
 
 // reload checks that the finished game comes back after a reload.
@@ -444,24 +445,27 @@ func (c *checker) solveAfterLoss() {
 // calendar opens the day picker and moves to the next month.
 func (c *checker) calendar(day string, played bool) {
 	c.open("/d/" + day)
-	c.jsClick(".day-button")
+	c.jsClick(".mk-datenav-pick")
 	c.wait(300 * time.Millisecond)
 
-	shown := c.eval(`getComputedStyle(document.querySelector('.calendar-pop')).display`)
-	c.expect("calendar opens", shown != "none", shown)
+	shown := c.eval(`String(document.getElementById('mk-calendar-pop').matches(':popover-open'))`)
+	c.expect("calendar opens", shown == "true", shown)
 
 	if played {
-		won := c.count(".cal-day.won")
+		won := c.count(`.mk-day[data-status="won"]`)
 		c.expect("calendar marks the solved day", won >= 1, strconv.Itoa(won))
 	}
+
+	legend := c.text(".mk-cal-legend")
+	c.expect("calendar has the legend", strings.Contains(legend, "Solved"), legend)
 	c.shot("calendar")
 
-	before := c.eval(`document.getElementById('cal-month').value`)
-	c.jsClick(`.cal-step[aria-label="Next month"]`)
+	before := c.text(".mk-cal-title")
+	c.jsClick(`[data-mk-cal-month][aria-label="Next month"]`)
 	c.wait(800 * time.Millisecond)
 
-	after := c.eval(`document.getElementById('cal-month').value`)
-	c.expect("calendar next month", before != after, before+" -> "+after)
+	after := c.text(".mk-cal-title")
+	c.expect("calendar next month", before != after && after != "", before+" -> "+after)
 }
 
 // live checks a deployed site without the database: the pages render, and a
@@ -476,7 +480,7 @@ func (c *checker) live(day string) {
 
 	c.shot("live-day")
 
-	c.jsClick(`.actions form button`)
+	c.jsClick(`[data-mk-random]`)
 	c.wait(2500 * time.Millisecond)
 
 	url := c.eval(`location.pathname`)
@@ -615,7 +619,7 @@ func (c *checker) longPress(sel, when string) {
 	c.expect("no native image menu on a long press "+when, got == "ok", got)
 	c.shot("long-press-" + strings.ReplaceAll(when, " ", "-"))
 
-	c.jsClick("dialog.zoom[open] [data-close]")
+	c.jsClick("dialog.zoom[open] [data-mk-close]")
 	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(false)))
 }
 
@@ -640,7 +644,7 @@ func (c *checker) cardViews(sel, when string) {
 	c.expect("the i button opens the zoom "+when, open == "true", open)
 
 	if open == "true" {
-		c.jsClick("dialog.zoom[open] [data-close]")
+		c.jsClick("dialog.zoom[open] [data-mk-close]")
 	}
 
 	after := c.count(".tile.selected")
@@ -692,7 +696,7 @@ const loseDay = "2018-11-16"
 // randomDay clicks Random and checks that it opens a day from puzzle #1 to
 // today, never a future day.
 func (c *checker) randomDay() {
-	c.jsClick(`.actions form button`)
+	c.jsClick(`[data-mk-random]`)
 	c.wait(1500 * time.Millisecond)
 
 	url := c.eval(`location.pathname`)

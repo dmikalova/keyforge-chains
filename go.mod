@@ -7,7 +7,8 @@ tool github.com/a-h/templ/cmd/templ
 require (
 	github.com/a-h/templ v0.3.1118
 	github.com/dmikalova/keyforge-data v1.32.1
-	github.com/dmikalova/mklv-ui v0.9.0
+	github.com/dmikalova/keyforge-ui v0.2.0
+	github.com/dmikalova/mklv-ui v0.11.0
 	github.com/dmikalova/project-standards v1.39.1
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/magefile/mage v1.17.2
@@ -19,6 +20,7 @@ require (
 require (
 	github.com/BurntSushi/toml v1.6.0 // indirect
 	github.com/CAFxX/httpcompression v0.0.9 // indirect
+	github.com/Nadim147c/material/v3 v3.1.2 // indirect
 	github.com/a-h/parse v0.0.42 // indirect
 	github.com/andybalholm/brotli v1.3.0 // indirect
 	github.com/cenkalti/backoff/v4 v4.3.0 // indirect

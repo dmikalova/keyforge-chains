@@ -1,109 +1,52 @@
 package web
 
-// page is the HTML shell every page shares. The theme script runs before the
-// first paint, so it is not deferred. canonical is the canonical URL of the
-// page, and the og:url uses the same value.
-templ page(title, description, canonical, base, imageURL string) {
-	<!DOCTYPE html>
-	<html lang="en">
-		<head>
-			<meta charset="utf-8"/>
-			<meta name="viewport" content="width=device-width, initial-scale=1"/>
-			<title>{ title }</title>
-			<link rel="canonical" href={ canonical }/>
-			<meta name="description" content={ description }/>
-			<meta property="og:type" content="website"/>
-			<meta property="og:title" content={ title }/>
-			<meta property="og:description" content={ description }/>
-			<meta property="og:site_name" content="keyforge.cards"/>
-			<meta property="og:url" content={ canonical }/>
-			<meta property="og:image" content={ base + imageURL }/>
-			<meta property="og:image:type" content="image/png"/>
-			<meta property="og:image:width" content="1200"/>
-			<meta property="og:image:height" content="630"/>
-			<meta name="twitter:card" content="summary_large_image"/>
-			<meta name="twitter:title" content={ title }/>
-			<meta name="twitter:description" content={ description }/>
-			<meta name="twitter:image" content={ base + imageURL }/>
-			<meta name="theme-color" content="#1a0f20"/>
-			<link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
-			<link rel="preload" href="/static/font/TeutonFett-Regular.woff" as="font" type="font/woff" crossorigin/>
-			<script src={ Asset("js/theme.js") }></script>
-			<link rel="stylesheet" href={ Asset("css/theme.css") }/>
-			<link rel="stylesheet" href={ Asset("css/app.css") }/>
-			<script src={ Asset("js/chains.js") }></script>
-			<script type="module" src={ Asset("js/datastar.js") }></script>
-		</head>
+import (
+	"github.com/dmikalova/mklv-ui/icons"
+	"github.com/dmikalova/mklv-ui/layout"
+)
+
+// page is the HTML shell of the puzzle page: the mklv-ui page shell with the
+// keyforge.cards header and dialogs. The date navigation is in the header.
+templ page(v PageView) {
+	@layout.Shell(WithFeedback(v.Feedback), frame(v)) {
 		{ children... }
-	</html>
+	}
 }
 
-// header is the top bar: the way back to keyforge.cards, the site name and
-// the actions.
-templ header(feedback bool) {
-	<header class="top">
-		<div class="brand">
-			<a class="home" href="https://keyforge.cards" title="keyforge.cards" aria-label="keyforge.cards">
-				<svg class="logo" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
-					<rect width="32" height="32" rx="7" style="fill: var(--primary-container)"></rect>
-					<path d="M10.58 17.43L4.87 11.72L11.72 11.72L11.72 4.87L17.43 10.58L17.43 17.43L10.58 17.43M11.72 11.72L27.13 27.13M17.43 17.43L23.13 17.43M23.99 23.99L26.84 21.14" style="fill: none; stroke: var(--on-primary-container)" stroke-width="2.74" stroke-linecap="round" stroke-linejoin="round"></path>
-				</svg>
-			</a>
-			<a class="name" href="/">KeyForge Chains</a>
-		</div>
-		<nav class="actions">
-			<form method="post" action="/random">
-				<button type="submit" title="Play a random day">
-					@randomIcon()
-					<span class="label">Random</span>
-				</button>
-			</form>
-			<button type="button" id="help-open" title="How to play" aria-label="How to play">
-				<span class="mark">?</span>
-			</button>
-			if feedback {
-				<button type="button" id="feedback-open" title="Send feedback" aria-label="Send feedback">
-					<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
-						<path d="M4 5h16v11H9l-5 4z"></path>
-					</svg>
-				</button>
-			}
-		</nav>
-	</header>
+// aboutText is the first part of the About dialog: what the game is.
+templ aboutText() {
+	<p>
+		KeyForge Chains is a daily puzzle. Sort 16 KeyForge cards into 4 groups
+		of 4 cards that share something, such as a house, a trait or a word in
+		the title. A new puzzle starts each day at midnight in your time zone.
+	</p>
+	<p>
+		Pick another day in the calendar. Press <kbd>r</kbd> to go to a random
+		day, and <kbd>?</kbd> to see the rules.
+	</p>
 }
 
-// footer is the site footer with the theme picker.
-templ footer() {
-	<footer class="site">
-		<p>
-			<a href="https://keyforge.cards">keyforge.cards</a>
-			<span>·</span>
-			<a href="https://github.com/dmikalova/keyforge-chains">Source</a>
-			<label class="theme-picker">Theme <select data-theme-picker aria-label="Theme"></select></label>
-		</p>
-		<p class="fine">Unofficial fan site. KeyForge, its card text and its card images are the property of Ghost Galaxy.</p>
-	</footer>
-}
-
-// randomIcon is two crossing arrows, as in the card gallery.
-templ randomIcon() {
-	<svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-		<path d="M3 6h3.5c3 0 4 4 5.5 6s2.5 6 5.5 6H21"></path>
-		<path d="M3 18h3.5c1.5 0 2.5-1 3.3-2.3"></path>
-		<path d="M14.2 8.3C15 7 16 6 17.5 6H21"></path>
-		<path d="M18 3l3 3-3 3M18 15l3 3-3 3"></path>
-	</svg>
-}
-
-templ calendarIcon() {
-	<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-		<rect x="3" y="4" width="18" height="18" rx="2"></rect>
-		<path d="M16 2v4M8 2v4M3 10h18"></path>
-	</svg>
+// howToPlay is the content of the Help dialog.
+templ howToPlay() {
+	<div class="howto">
+		<ul>
+			<li>Find 4 groups of 4 cards. Each group shares one thing, such as a house, a power, an artist or a word in the title.</li>
+			<li>Tap 4 cards, then tap Submit. After 4 mistakes the game counts as a miss, but you can keep guessing or show the answers.</li>
+			<li><strong>One away</strong> means 3 of your 4 cards are in the same group.</li>
+			<li>Each puzzle has exactly one answer. Some cards fit more than one group, so watch for red herrings!</li>
+			<li>Long-press a card, hover over it, or tap its i button to see the card.</li>
+			<li>Groups go from easy to very hard:</li>
+		</ul>
+		<ul class="tiers">
+			<li class="tier-yellow">Easy: house, card type, a word in the title</li>
+			<li class="tier-green">Medium: trait, keyword, ability, power, armor, æmber</li>
+			<li class="tier-blue">Hard: first set, rarity, anomaly, wordplay</li>
+			<li class="tier-purple">Very hard: artist, alliteration, robots, idioms, puns</li>
+		</ul>
+		<p>A new puzzle starts every day at midnight in your time zone. Pick any day back to 2018-11-15 in the calendar, or tap Random to play a random day.</p>
+	</div>
 }
 
 templ closeIcon() {
-	<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-		<path d="M6 6l12 12M18 6L6 18"></path>
-	</svg>
+	@icons.Close(icons.Size(16))
 }

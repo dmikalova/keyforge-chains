@@ -109,11 +109,11 @@ The generator writes an exact label for each group, for example "Power 3",
 | `GET /`               | The puzzle of today                           |
 | `GET /d/{date}`       | The puzzle of a day, from 2018-11-15 to today |
 | `GET /p/{id}`         | A stored random puzzle (no new ones)          |
-| `POST /random`        | Redirect to a random day up to today          |
+| `GET`, `POST /random` | Redirect to a random day up to today          |
 | `POST /guess`         | Check the guesses (Datastar SSE)              |
-| `GET /calendar`       | One month of the day picker (Datastar SSE)    |
-| `GET /og/d/{day}.png` | The link preview image of a day               |
-| `GET /og/p/{id}.png`  | The preview image of a stored random puzzle   |
+| `GET /calendar`       | One month of the calendar as HTML             |
+| `GET /og/d/{day}.jpg` | The link preview image of a day               |
+| `GET /og/p/{id}.jpg`  | The preview image of a stored random puzzle   |
 | `POST /api/feedback`  | Send feedback to Discord                      |
 | `GET /health`         | Liveness, no database                         |
 
@@ -646,7 +646,7 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
 
 ## Link preview
 
-- `/og/d/YYYY-MM-DD.png` and `/og/p/<id>.png` render a 1200x630 PNG: 3
+- `/og/d/YYYY-MM-DD.jpg` and `/og/p/<id>.jpg` render a 1200x630 JPEG: 3
   cards of the board, fanned, with "KeyForge Chains", the puzzle number and
   the day.
 - The 3 cards come from a hash of the puzzle ID, not from the groups. The
@@ -682,16 +682,26 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
 
 ## Shared UI (2026-12-03)
 
-- Move to the shared header from keyforge-ui. Random moves into the header
-  actions. Remove the footer. The Ghost Galaxy notice moves to the About
-  dialog, and How to play moves to the Help dialog.
-- Use the shared date navigation: previous, calendar, next, Today, and Random.
-  Today is always shown, and it is off on the current day.
-- Use the mklv-ui packages in place of the local copies: `static`, `robots`,
-  `ratelimit`, `localday` (`ForRequest`, `Playable`) with `tz.js`,
-  `feedback`, and `icons`.
-- Make the pages look right in light mode.
-- Move the link preview images to the shared preview generator.
+Done:
+
+- The page uses the shared frame of keyforge-ui and mklv-ui. The header has
+  the key, the KeyForge logo, Chains, the date controls and the menu. The
+  footer is gone. Its Ghost Galaxy notice is in the About dialog.
+- The date controls are `[‹] [calendar] [›] [Today] [Random]` in the header.
+  Today is always there, and it is off on today's page. The calendar colors
+  each day from `chains:<day>` through `mklvCalendar.status`.
+- `?` opens How to play. `←` and `→` go one day. `r` goes to a random day.
+- The site uses `static`, `robots`, `ratelimit`, `localday`, `tz.js`,
+  `feedback` and `icons` of mklv-ui. The local copies are gone.
+- The preview image is a JPEG of about 100 KB, not a PNG of about 500 KB.
+  `og:image` uses the production host. The card links go to
+  `gallery.keyforge.cards/card/<id>`, which search engines can read.
+- A past day has its date in its title and description.
+
+Open:
+
+- Move the link preview images to the shared preview generator, when there
+  is one.
 
 ## Later
 

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"image"
+	"image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -70,14 +71,14 @@ func head(t *testing.T, ts *httptest.Server, path string) fetched {
 func TestOGImage(t *testing.T) {
 	ts, fs := newTestServer(t)
 
-	resp := head(t, ts, "/og/d/2018-11-15.png")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/png" ||
+	resp := head(t, ts, "/og/d/2018-11-15.jpg")
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
 		resp.Header.Get("Cache-Control") != cacheImmutable {
 		t.Fatalf("GET og = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"),
 			resp.Header.Get("Cache-Control"))
 	}
 
-	cfg, err := png.DecodeConfig(resp.Body)
+	cfg, err := jpeg.DecodeConfig(resp.Body)
 	if err != nil || cfg.Width != og.Width || cfg.Height != og.Height {
 		t.Errorf("og image %dx%d, %v", cfg.Width, cfg.Height, err)
 	}
@@ -87,11 +88,34 @@ func TestOGImage(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/og/d/2018-11-14.png", "/og/d/2026-12-02.png", "/og/d/2018-11-15.jpg",
-		"/og/p/zzzzzzzz.png", "/og/p/bad.png",
+		"/og/d/2018-11-14.jpg", "/og/d/2026-12-02.jpg", "/og/d/2018-11-15.gif",
+		"/og/p/zzzzzzzz.jpg", "/og/p/bad.jpg",
 	} {
 		if code := head(t, ts, path).StatusCode; code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", path, code)
+		}
+	}
+
+	// An old PNG link goes to the JPEG.
+	noFollow := ts.Client()
+	noFollow.CheckRedirect = func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}
+
+	for path, want := range map[string]string{
+		"/og/d/2018-11-15.png": "/og/d/2018-11-15.jpg",
+		"/og/p/abcdefgh.png":   "/og/p/abcdefgh.jpg",
+	} {
+		r, err := noFollow.Get(ts.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		_ = r.Body.Close()
+
+		if r.StatusCode != http.StatusMovedPermanently || r.Header.Get("Location") != want {
+			t.Errorf("GET %s = %d %q, want 301 to %s", path, r.StatusCode,
+				r.Header.Get("Location"), want)
 		}
 	}
 }
@@ -99,14 +123,16 @@ func TestOGImage(t *testing.T) {
 func TestOGMetaTags(t *testing.T) {
 	ts, _ := newTestServer(t)
 
+	// The image URL uses the production host, never the request host.
 	for path, img := range map[string]string{
-		"/":             "/og/d/2026-11-30.png",
-		"/d/2018-11-15": "/og/d/2018-11-15.png",
+		"/":             "/og/d/2026-11-30.jpg",
+		"/d/2018-11-15": "/og/d/2018-11-15.jpg",
 	} {
 		_, body := get(t, ts, path)
 		for _, want := range []string{
-			`<meta property="og:image" content="` + ts.URL + img + `"`,
-			`<meta name="twitter:image" content="` + ts.URL + img + `"`,
+			`<meta property="og:image" content="https://chains.keyforge.cards` + img + `"`,
+			`<meta property="og:image:type" content="image/jpeg"`,
+			`<meta name="twitter:image" content="https://chains.keyforge.cards` + img + `"`,
 			`<meta name="twitter:card" content="summary_large_image"`,
 		} {
 			if !strings.Contains(body, want) {
@@ -127,8 +153,8 @@ func TestOGFallback(t *testing.T) {
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 
-	resp := head(t, ts, "/og/d/2018-11-15.png")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/png" ||
+	resp := head(t, ts, "/og/d/2018-11-15.jpg")
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
 		resp.Header.Get("Cache-Control") != cacheShort {
 		t.Errorf("text fallback = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"),
 			resp.Header.Get("Cache-Control"))
@@ -146,7 +172,7 @@ func TestOGFallback(t *testing.T) {
 	ts = httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 
-	resp = head(t, ts, "/og/d/2018-11-15.png")
+	resp = head(t, ts, "/og/d/2018-11-15.jpg")
 	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
 		resp.Header.Get("Cache-Control") != cacheShort {
 		t.Errorf("image fallback = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))

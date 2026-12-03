@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	// ogCacheSize is how many preview PNGs the server keeps. One is about
-	// 1 MB.
+	// ogCacheSize is how many preview JPEGs the server keeps. One is about
+	// 120 KB.
 	ogCacheSize = 32
 	// ogTimeout bounds one render, card image fetches included.
 	ogTimeout = 20 * time.Second
@@ -26,12 +26,36 @@ const (
 	cacheShort = "public, max-age=300"
 )
 
-// ogDay serves the preview image of a day: /og/d/YYYY-MM-DD.png.
+// ogFile returns the puzzle ID of an image path: <id>.jpg. The old PNG path
+// <id>.png goes to the JPEG with a 301, so a link preview that a chat app
+// keeps still works. ok is false if the function wrote the answer.
+func ogFile(w http.ResponseWriter, r *http.Request) (string, bool) {
+	file := r.PathValue("file")
+	if id, ok := strings.CutSuffix(file, ".jpg"); ok {
+		return id, true
+	}
+
+	if id, ok := strings.CutSuffix(file, ".png"); ok {
+		dir, _ := strings.CutSuffix(r.URL.Path, file)
+		http.Redirect(w, r, dir+id+".jpg", http.StatusMovedPermanently)
+
+		return "", false
+	}
+
+	http.NotFound(w, r)
+
+	return "", false
+}
+
+// ogDay serves the preview image of a day: /og/d/YYYY-MM-DD.jpg.
 func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
-	id, ok := strings.CutSuffix(r.PathValue("file"), ".png")
+	id, ok := ogFile(w, r)
+	if !ok {
+		return
+	}
 
 	d, valid := puzzle.ParseDay(id)
-	if !ok || !valid || !s.playable(d) {
+	if !valid || !s.playable(d) {
 		http.NotFound(w, r)
 
 		return
@@ -48,10 +72,14 @@ func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
 	s.serveOG(w, r, p)
 }
 
-// ogRandom serves the preview image of a random puzzle: /og/p/<id>.png.
+// ogRandom serves the preview image of a random puzzle: /og/p/<id>.jpg.
 func (s *Server) ogRandom(w http.ResponseWriter, r *http.Request) {
-	id, ok := strings.CutSuffix(r.PathValue("file"), ".png")
-	if !ok || !puzzle.ValidRandomID(id) {
+	id, ok := ogFile(w, r)
+	if !ok {
+		return
+	}
+
+	if !puzzle.ValidRandomID(id) {
 		http.NotFound(w, r)
 
 		return
@@ -92,7 +120,7 @@ func (s *Server) serveOG(w http.ResponseWriter, r *http.Request, p *puzzle.Puzzl
 		s.log.Info("rendered a preview image", "id", p.ID, "ms", took.Milliseconds(), "cards", ok)
 	}
 
-	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Type", "image/jpeg")
 
 	if ok {
 		w.Header().Set("Cache-Control", cacheImmutable)

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"os"
 	"sync/atomic"
@@ -95,7 +96,7 @@ func TestImageRendersAndCaches(t *testing.T) {
 			t.Fatalf("%s: ok %v, err %v", id, ok, err)
 		}
 
-		cfg, err := png.DecodeConfig(bytes.NewReader(b))
+		cfg, err := jpeg.DecodeConfig(bytes.NewReader(b))
 		if err != nil || cfg.Width != Width || cfg.Height != Height {
 			t.Fatalf("%s: %dx%d, %v", id, cfg.Width, cfg.Height, err)
 		}
@@ -139,8 +140,8 @@ func TestImageFallsBackToText(t *testing.T) {
 		t.Fatalf("ok %v, err %v", ok, err)
 	}
 
-	if _, err := png.Decode(bytes.NewReader(b)); err != nil {
-		t.Fatalf("the text image is not a PNG: %v", err)
+	if _, err := jpeg.Decode(bytes.NewReader(b)); err != nil {
+		t.Fatalf("the text image is not a JPEG: %v", err)
 	}
 
 	_, _, _ = r.Image(context.Background(), testPuzzle("2018-11-15"))

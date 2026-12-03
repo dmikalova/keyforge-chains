@@ -1,7 +1,14 @@
 // Helpers for the Datastar expressions on the puzzle page, and the card zoom.
 // The guesses live in localStorage under "chains:<puzzle id>". The server
-// checks each guess, so this file never knows the answer.
+// checks each guess, so this file never knows the answer. ui.js of mklv-ui
+// does the header, the menu, the dialogs and the keys. The script loads with
+// defer, so the page is parsed when it runs.
 (() => {
+  // A page without the puzzle, such as the 404 page, needs nothing here.
+  if (!document.getElementById("play")) {
+    return;
+  }
+
   const size = 16;
   const storageKey = (id) => "chains:" + id;
 
@@ -45,7 +52,6 @@
         continued: s ? Boolean(s.continued) : false,
         revealed: s ? (s.revealed ?? s.status === "lost") : false,
         _busy: false,
-        _cal: false,
       };
     },
 
@@ -61,6 +67,8 @@
       } catch {
         // Storage is full or blocked; the game still works for this visit.
       }
+      // The calendar colors the day by its new status.
+      globalThis.mklvCalendar?.refresh?.();
     },
 
     // status is "won", "lost" or "playing" for a stored game, or "".
@@ -116,21 +124,25 @@
 
   window.chains = chains;
 
-  // Dialogs close on their close button and on a click on the backdrop.
+  // The calendar of the header colors each day by the stored game. The
+  // calendar script of mklv-ui runs after this file and calls the hook.
+  globalThis.mklvCalendar = Object.assign(globalThis.mklvCalendar || {}, {
+    status: chains.status,
+  });
+
+  // A card zoom closes on a click on its backdrop. ui.js closes it on its
+  // close button.
   document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-close]")) {
-      e.target.closest("dialog")?.close();
-      return;
-    }
-    if (e.target instanceof HTMLDialogElement) {
+    if (e.target instanceof HTMLDialogElement && e.target.classList.contains("zoom")) {
       e.target.close();
     }
-    if (e.target.closest("#help-open")) {
-      document.getElementById("help")?.showModal();
-    }
-    if (e.target.closest("#feedback-open")) {
-      document.getElementById("feedback-status").textContent = "";
-      document.getElementById("feedback")?.showModal();
+  });
+
+  // A dialog of the frame closes the card zoom and the peek.
+  document.addEventListener("mklv:open", () => {
+    hidePeek();
+    for (const d of document.querySelectorAll("dialog.zoom[open]")) {
+      d.close();
     }
   });
 
@@ -216,108 +228,28 @@
     const w = peek.offsetWidth;
     const h = peek.offsetHeight;
     const left = r.right + 12 + w < innerWidth ? r.right + 12 : Math.max(8, r.left - 12 - w);
-    const top = Math.min(Math.max(8, r.top), Math.max(8, innerHeight - h - 8));
+    // The peek stays below the sticky header. ui.js keeps its height in
+    // --mk-top.
+    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mk-top")) || 0;
+    const min = head + 8;
+    const top = Math.min(Math.max(min, r.top), Math.max(min, innerHeight - h - 8));
     peek.style.left = left + "px";
     peek.style.top = top + "px";
   };
   addEventListener("scroll", hidePeek, { passive: true });
 
-  // The feedback form posts the message, the page and the puzzle.
-  document.addEventListener("submit", async (e) => {
-    if (e.target.id !== "feedback-form") {
-      return;
-    }
-    e.preventDefault();
-    const form = e.target;
-    const text = document.getElementById("feedback-text");
-    const status = document.getElementById("feedback-status");
-    const send = form.querySelector("button[type=submit]");
-    const message = text.value.trim();
-    if (!message) {
-      return;
-    }
-    send.disabled = true;
-    status.textContent = "Sending…";
-    try {
-      const r = await fetch("/api/feedback", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, page: location.href, puzzle: form.dataset.puzzle }),
-      });
-      if (!r.ok) {
-        let msg = r.statusText;
-        try {
-          msg = (await r.json()).error || msg;
-        } catch {
-          // Not JSON: keep the status text.
-        }
-        throw new Error(msg);
-      }
-      text.value = "";
-      status.textContent = "Thank you! The feedback is sent.";
-      setTimeout(() => form.closest("dialog")?.close(), 1500);
-    } catch (err) {
-      status.textContent = `Not sent: ${err.message}`;
-    } finally {
-      send.disabled = false;
-    }
-  });
+  // The day changes at local midnight. tz.js of mklv-ui writes the tz cookie
+  // and gives the local day as YYYY-MM-DD.
+  const tz = globalThis.mklvTZ;
+  const localDay = (d = new Date()) => (tz ? tz.localDay(d) : d.toLocaleDateString("en-CA"));
 
-  // The day changes at local midnight. localDay is the date here, as
-  // YYYY-MM-DD.
-  const localDay = (d = new Date()) => d.toLocaleDateString("en-CA");
-
-  // The tz cookie tells every *.keyforge.cards site the time zone of the
-  // player, so the server can pick the local day. The script writes it on
-  // each page load when it changed.
-  const zone = (() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "";
-    } catch {
-      return "";
-    }
-  })();
-  const cookieZone = (() => {
-    const raw = (document.cookie.match(/(?:^|; )tz=([^;]*)/) || [])[1] || "";
-    // Another site may have escaped the name. Compare the name itself, so
-    // the sites do not rewrite the cookie in turns.
-    try {
-      return decodeURIComponent(raw);
-    } catch {
-      return raw;
-    }
-  })();
-  let zoneChanged = false;
-  // The value is the zone name as it is: IANA names use only letters, digits,
-  // "/", "_", "+" and "-", which a cookie can hold. The other sites read it
-  // the same way.
-  if (zone && cookieZone !== zone) {
-    let c = "tz=" + zone + "; Path=/; Max-Age=31536000; SameSite=Lax";
-    if (location.hostname === "keyforge.cards" || location.hostname.endsWith(".keyforge.cards")) {
-      c += "; Domain=keyforge.cards; Secure";
-    }
-    document.cookie = c;
-    zoneChanged = true;
+  // The page for today was made for the zone that the server knew. When
+  // tz.js just wrote a new zone and the local day is another day, today's
+  // page loads again, one time each day. A page of a given day never reloads.
+  const served = document.getElementById("play")?.dataset.today;
+  if (tz?.changed && location.pathname === "/" && served && served !== localDay()) {
+    tz.reloadOnce("chains-tz-reload");
   }
-
-  // The page for today was made for the zone that the server knew. When the
-  // script just set a new zone and the local day is another day, it loads
-  // today's page again, one time. A page of a given day never reloads.
-  document.addEventListener("DOMContentLoaded", () => {
-    const served = document.getElementById("play")?.dataset.today;
-    if (!zoneChanged || location.pathname !== "/" || !served || served === localDay()) {
-      return;
-    }
-    try {
-      if (sessionStorage.getItem("chains-tz-reload") === localDay()) {
-        return;
-      }
-      sessionStorage.setItem("chains-tz-reload", localDay());
-    } catch {
-      return;
-    }
-    location.reload();
-  });
 
   // The next puzzle starts at local midnight. The result shows the time to
   // it, and today's page offers the new puzzle when the day changes.

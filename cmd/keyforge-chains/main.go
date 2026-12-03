@@ -18,7 +18,6 @@ import (
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/config"
-	"github.com/dmikalova/keyforge-chains/internal/feedback"
 	"github.com/dmikalova/keyforge-chains/internal/server"
 	"github.com/dmikalova/keyforge-chains/internal/store"
 )
@@ -81,7 +80,7 @@ func run() error {
 
 	var fb http.Handler
 	if cfg.DiscordWebhook != "" {
-		fb = feedback.New(cfg.DiscordWebhook, log)
+		fb = server.Feedback(cfg.DiscordWebhook, log)
 	} else {
 		log.Warn("no DISCORD_WEBHOOK: the feedback form is off")
 	}

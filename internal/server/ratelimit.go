@@ -1,21 +1,51 @@
 package server
 
 import (
+	"log/slog"
 	"net/http"
-	"slices"
+	"strings"
+	"time"
 
-	"github.com/dmikalova/project-standards/web/ratelimit"
+	"github.com/dmikalova/mklv-ui/feedback"
+	"github.com/dmikalova/mklv-ui/ratelimit"
+
+	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 )
 
-// limits are the per-IP request limits (project-standards ADR 0010). The favicon and the link preview images are exempt like the static files.
-var limits = ratelimit.Config{
-	PerSecond: ratelimit.Default.PerSecond,
-	Burst:     ratelimit.Default.Burst,
-	PerHour:   ratelimit.Default.PerHour,
-	Exempt:    slices.Concat(ratelimit.Default.Exempt, []string{"/favicon.svg", "/og/"}),
+// limits are the per-IP request limits of mklv-ui, with the shared exempt
+// paths.
+var limits = ratelimit.Config()
+
+// limit puts h behind the per-IP request limits of mklv-ui: the
+// project-standards limits, with the shared exempt paths, such as the
+// favicon and the link preview images under /og/.
+func limit(h http.Handler) http.Handler { return ratelimit.Wrap(h) }
+
+// Feedback returns the handler of the feedback form. It posts each message
+// to the Discord webhook, with the puzzle on the page. An empty webhook
+// turns the form off.
+func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
+	return feedback.New(feedback.Config{
+		Site:     "chains.keyforge.cards",
+		Sender:   feedback.NewDiscord(webhook),
+		Describe: describePuzzle(time.Now),
+		Logger:   log,
+	})
 }
 
-// limit puts h behind the per-IP request limits.
-func limit(h http.Handler) http.Handler {
-	return ratelimit.Wrap(h, limits)
+// describePuzzle adds the puzzle that the page shows: the day if the form
+// sends a YYYY-MM-DD day, "random <id>" for a random puzzle, else today in
+// the zone of the player.
+func describePuzzle(
+	now func() time.Time,
+) func(*http.Request, feedback.Submission) []feedback.Field {
+	day := feedback.Day("Puzzle", "puzzle", now)
+
+	return func(r *http.Request, s feedback.Submission) []feedback.Field {
+		if p := strings.TrimSpace(s.Values["puzzle"]); puzzle.ValidRandomID(p) {
+			return []feedback.Field{{Name: "Puzzle", Value: "random " + p}}
+		}
+
+		return day(r, s)
+	}
 }

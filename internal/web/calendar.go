@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/dmikalova/mklv-ui/layout"
+
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 )
 
@@ -20,136 +22,83 @@ func (n DayNav) Daily() bool { return !n.Day.IsZero() }
 // IsToday reports whether the page is today's puzzle.
 func (n DayNav) IsToday() bool { return n.Daily() && n.Day.Equal(n.Today) }
 
-// Label names the day, for example "#4399 · Nov 30, 2026".
+// Label names the day, for example "#4399 · Nov 30, 2026". A random puzzle
+// has "Archive".
 func (n DayNav) Label() string {
+	if !n.Daily() {
+		return "Archive"
+	}
+
 	return fmt.Sprintf("#%d · %s", puzzle.Number(n.Day), n.Day.Format("Jan 2, 2006"))
 }
 
-// Prev is the previous day's URL, or empty on puzzle #1.
+// Prev is the previous day's URL, or empty on puzzle #1 and on a random
+// puzzle.
 func (n DayNav) Prev() string {
-	if !n.Day.After(puzzle.Epoch) {
+	if !n.Daily() || !n.Day.After(puzzle.Epoch) {
 		return ""
 	}
 
 	return DayURL(n.Day.AddDate(0, 0, -1).Format(puzzle.DateLayout))
 }
 
-// Next is the next day's URL, or empty today.
+// Next is the next day's URL, or empty today and on a random puzzle.
 func (n DayNav) Next() string {
-	if !n.Day.Before(n.Today) {
+	if !n.Daily() || !n.Day.Before(n.Today) {
 		return ""
 	}
 
 	return DayURL(n.Day.AddDate(0, 0, 1).Format(puzzle.DateLayout))
 }
 
-// CalendarView is one month of the day picker. Each cell is a day, and
-// picking a day opens its puzzle.
-type CalendarView struct {
-	Year  int
-	Month time.Month
-	// Selected is the day of the puzzle on the page, or zero.
-	Selected time.Time
-	Today    time.Time
-	// Weeks are the rows of the month, Sunday to Saturday.
-	Weeks [][7]CalendarDay
-	// Prev and Next are the URLs of the months either side, or empty at the
-	// ends of the range.
-	Prev, Next string
-	Years      []int
+// RandomURL is the route that goes to a random day.
+const RandomURL = "/random"
+
+// legend tells what the status colors of the calendar mean.
+var legend = []layout.Legend{
+	{Status: "won", Label: "Solved"},
+	{Status: "lost", Label: "Missed"},
+	{Status: "playing", Label: "In progress"},
 }
 
-// CalendarDay is one cell of the month.
-type CalendarDay struct {
-	Date time.Time
-	// Blank cells are outside the month.
-	Blank bool
-	// Disabled days are before puzzle #1 or after today.
-	Disabled bool
+// DateNav returns the date navigation of the header: the previous day, the
+// calendar, the next day, Today and Random.
+func (n DayNav) DateNav() layout.DateNav {
+	return layout.DateNav{
+		Label:       n.Label(),
+		Prev:        n.Prev(),
+		Next:        n.Next(),
+		Today:       "/",
+		IsToday:     n.IsToday(),
+		Random:      RandomURL,
+		RandomLabel: "Random day",
+		Calendar:    CalendarFor(n.Day, n.Today),
+		Legend:      legend,
+	}
 }
 
-// ID is the day as YYYY-MM-DD.
-func (d CalendarDay) ID() string { return d.Date.Format(puzzle.DateLayout) }
-
-// Months names the months for the month picker.
-var Months = []time.Month{
-	time.January, time.February, time.March, time.April, time.May, time.June,
-	time.July, time.August, time.September, time.October, time.November, time.December,
+// Hooks are the parts of the calendar that are chains': the days from
+// puzzle #1 to today, the day pages and the month route.
+func Hooks(today time.Time) layout.CalendarHooks {
+	return layout.CalendarHooks{
+		First: puzzle.Epoch,
+		Last:  today,
+		DayURL: func(d time.Time) string {
+			return DayURL(d.Format(puzzle.DateLayout))
+		},
+		MonthURL: CalendarURL,
+	}
 }
 
-// monthIndex counts months from year 0, so two months compare as integers.
-func monthIndex(year int, month time.Month) int { return year*12 + int(month) - 1 }
-
-// NewCalendar returns the picker for a month, clamped to the months that have
-// puzzles.
-func NewCalendar(year int, month time.Month, selected, today time.Time) CalendarView {
-	first := monthIndex(puzzle.Epoch.Year(), puzzle.Epoch.Month())
-	last := monthIndex(today.Year(), today.Month())
-	i := min(last, max(first, monthIndex(year, month)))
-	year, month = i/12, time.Month(i%12+1)
-
-	v := CalendarView{Year: year, Month: month, Selected: selected, Today: today}
-
-	if i > first {
-		v.Prev = CalendarURL(year, month-1, selected)
-	}
-
-	if i < last {
-		v.Next = CalendarURL(year, month+1, selected)
-	}
-
-	for y := first / 12; y <= last/12; y++ {
-		v.Years = append(v.Years, y)
-	}
-
-	day := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
-
-	var week [7]CalendarDay
-
-	for d := range int(day.Weekday()) {
-		week[d] = CalendarDay{Blank: true}
-	}
-
-	for ; day.Month() == month; day = day.AddDate(0, 0, 1) {
-		wd := int(day.Weekday())
-		week[wd] = CalendarDay{
-			Date:     day,
-			Disabled: day.Before(puzzle.Epoch) || day.After(today),
-		}
-
-		if wd == 6 {
-			v.Weeks = append(v.Weeks, week)
-			week = [7]CalendarDay{}
-		}
-	}
-
-	if day.Weekday() != time.Sunday {
-		for d := int(day.Weekday()); d < 7; d++ {
-			week[d] = CalendarDay{Blank: true}
-		}
-
-		v.Weeks = append(v.Weeks, week)
-	}
-
-	return v
-}
-
-// CalendarFor returns the picker for the month of day, or of today when day
-// is zero.
-func CalendarFor(day, today time.Time) CalendarView {
-	show := today
-	if !day.IsZero() {
-		show = day
-	}
-
-	return NewCalendar(show.Year(), show.Month(), day, today)
+// CalendarFor returns the month of day, or of today when day is zero.
+func CalendarFor(day, today time.Time) layout.Calendar {
+	return layout.CalendarFor(day, today, Hooks(today))
 }
 
 // CalendarURL is the address that returns a month of the picker. month may be
-// 0 or 13; time.Date normalizes it.
+// 0 or 13; it is normalized.
 func CalendarURL(year int, month time.Month, selected time.Time) string {
-	t := time.Date(year, month, 1, 0, 0, 0, 0, time.UTC)
-	u := "/calendar?month=" + t.Format("2006-01")
+	u := "/calendar?month=" + layout.MonthParam(year, month)
 
 	if !selected.IsZero() {
 		u += "&day=" + selected.Format(puzzle.DateLayout)
@@ -157,29 +106,3 @@ func CalendarURL(year int, month time.Month, selected time.Time) string {
 
 	return u
 }
-
-// ParseMonth reads a "2006-01" month. ok is false for anything else.
-func ParseMonth(s string) (year int, month time.Month, ok bool) {
-	t, err := time.Parse("2006-01", s)
-	if err != nil {
-		return 0, 0, false
-	}
-
-	return t.Year(), t.Month(), true
-}
-
-func calendarGetExpr(u string) string { return "@get(" + js(u) + ")" }
-
-// calendarPickExpr fetches the month that the month and year pickers name.
-func calendarPickExpr(selected time.Time) string {
-	day := ""
-	if !selected.IsZero() {
-		day = "&day=" + selected.Format(puzzle.DateLayout)
-	}
-
-	return "@get('/calendar?month=' + document.getElementById('cal-year').value + '-' + " +
-		"document.getElementById('cal-month').value + " + js(day) + ")"
-}
-
-// monthValue is a month as the month picker sends it: "01" to "12".
-func monthValue(m time.Month) string { return fmt.Sprintf("%02d", int(m)) }

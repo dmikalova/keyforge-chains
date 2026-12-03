@@ -15,7 +15,7 @@ import (
 	"hash/fnv"
 	"image"
 	"image/color"
-	"image/png"
+	"image/jpeg"
 	"io"
 	"math"
 	"math/rand/v2"
@@ -44,6 +44,10 @@ const (
 
 // Cards is how many cards the image shows.
 const Cards = 3
+
+// Quality is the JPEG quality of the image. At 82 an image with cards is
+// about 100 to 110 KB. The PNG was about 500 KB.
+const Quality = 82
 
 // The limits of a card image fetch.
 const (
@@ -164,10 +168,10 @@ func Pick(id string) [Cards]int {
 	return out
 }
 
-// Image returns the PNG of a puzzle. ok is false when a card image did not
-// load: the PNG then has the text only, and the caller must not cache it
+// Image returns the JPEG of a puzzle. ok is false when a card image did not
+// load: the JPEG then has the text only, and the caller must not cache it
 // for long. A text-only image is not kept in the cache.
-func (r *Renderer) Image(ctx context.Context, p *puzzle.Puzzle) (png []byte, ok bool, err error) {
+func (r *Renderer) Image(ctx context.Context, p *puzzle.Puzzle) (jpg []byte, ok bool, err error) {
 	if b := r.cached(p.ID); b != nil {
 		return b, true, nil
 	}
@@ -273,8 +277,9 @@ func (r *Renderer) render(p *puzzle.Puzzle, cards []image.Image) ([]byte, error)
 
 	var buf bytes.Buffer
 
-	enc := png.Encoder{CompressionLevel: png.BestSpeed}
-	if err := enc.Encode(&buf, dst); err != nil {
+	// A JPEG of the card art is about a quarter of the size of a PNG, and
+	// every link preview reads it.
+	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: Quality}); err != nil {
 		return nil, err
 	}
 
@@ -345,7 +350,7 @@ func mix(a, b color.RGBA, t float64) color.RGBA {
 	return color.RGBA{m(a.R, b.R), m(a.G, b.G), m(a.B, b.B), 0xff}
 }
 
-// lru is a cache of PNGs by puzzle ID that drops the least recently used.
+// lru is a cache of JPEGs by puzzle ID that drops the least recently used.
 type lru struct {
 	size  int
 	order *list.List
@@ -354,7 +359,7 @@ type lru struct {
 
 type entry struct {
 	key string
-	png []byte
+	img []byte
 }
 
 func newLRU(size int) *lru {
@@ -371,7 +376,7 @@ func (l *lru) get(key string) []byte {
 
 	en, _ := e.Value.(entry)
 
-	return en.png
+	return en.img
 }
 
 func (l *lru) add(key string, b []byte) {

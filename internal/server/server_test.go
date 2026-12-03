@@ -150,7 +150,7 @@ func TestPages(t *testing.T) {
 		want string
 	}{
 		{"/", http.StatusOK, "Puzzle #2938"},
-		{"/", http.StatusOK, `style="fill: var(--primary-container)"`},
+		{"/", http.StatusOK, `fill="var(--primary-container)"`},
 		{"/d/2018-11-15", http.StatusOK, "Puzzle #1"},
 		{"/d/2018-11-14", http.StatusNotFound, ""},
 		{"/d/2026-12-02", http.StatusNotFound, ""},
@@ -160,7 +160,10 @@ func TestPages(t *testing.T) {
 		{"/health", http.StatusOK, "ok"},
 		{"/robots.txt", http.StatusOK, "User-agent"},
 		{"/favicon.svg", http.StatusOK, "<svg"},
-		{"/calendar?month=2018-11&day=2018-11-15", http.StatusOK, "datastar-patch-elements"},
+		{"/calendar?month=2018-11&day=2018-11-15", http.StatusOK, `class="mk-calendar"`},
+		{"/no-such-page", http.StatusNotFound, "Page not found"},
+		// The Random link of the header is a GET to a random day.
+		{"/random", http.StatusOK, "Puzzle #"},
 	}
 
 	for _, tt := range tests {

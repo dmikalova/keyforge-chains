@@ -19,12 +19,9 @@ import (
 // Run host must not get into a link.
 const SiteURL = "https://chains.keyforge.cards"
 
-// Canonical returns the canonical URL of a page: SiteURL and the routed
-// path. No query parameter selects the content of a page, so the canonical
-// URL has no query.
-func Canonical(path string) string { return SiteURL + path }
-
-// GalleryBase is the card gallery. A card's page is GalleryBase + "/?card=<id>".
+// GalleryBase is the card gallery. A card's page is GalleryBase + "/card/<id>".
+// The gallery robots.txt keeps search engines off "/?card=", so the links
+// use the card page.
 const GalleryBase = "https://gallery.keyforge.cards"
 
 // CardView is one card of a puzzle as the page shows it.
@@ -50,7 +47,7 @@ func NewCardView(pos int, c puzzle.Card) CardView {
 		Pos:        pos,
 		Card:       c,
 		ImageURL:   catalog.ImageURL(c.Image),
-		GalleryURL: GalleryBase + "/?card=" + url.QueryEscape(c.ID),
+		GalleryURL: GalleryBase + "/card/" + url.PathEscape(c.ID),
 	}
 
 	add := func(label, value string) {
@@ -114,30 +111,22 @@ type PageView struct {
 	Day    time.Time
 	Cards  [puzzle.Size]CardView
 	Nav    DayNav
-	Cal    CalendarView
 	// Feedback is true when the feedback form can send.
 	Feedback bool
-	Base     string
-	// Canonical is the canonical URL of the page. It is also the og:url.
-	Canonical string
-	Game      GameView
+	// Path is the routed path of the page. SiteURL and Path are the
+	// canonical URL and the og:url.
+	Path string
+	Game GameView
 }
 
-// NewPageView returns the page of a puzzle with the fresh game.
-func NewPageView(
-	p *puzzle.Puzzle,
-	nav DayNav,
-	cal CalendarView,
-	base string,
-	feedback bool,
-) PageView {
+// NewPageView returns the page of a puzzle at path with the fresh game.
+func NewPageView(p *puzzle.Puzzle, nav DayNav, path string, feedback bool) PageView {
 	v := PageView{
 		ID:       p.ID,
 		Number:   p.Number(),
 		Day:      p.Day,
 		Nav:      nav,
-		Cal:      cal,
-		Base:     base,
+		Path:     path,
 		Feedback: feedback,
 	}
 
@@ -153,10 +142,15 @@ func NewPageView(
 // Daily reports whether the page is a daily puzzle.
 func (v PageView) Daily() bool { return v.Number > 0 }
 
-// Title is the page title.
+// Title is the page title. A day page has the day too, so each day has its
+// own title.
 func (v PageView) Title() string {
-	if v.Daily() {
+	if v.Daily() && v.Nav.IsToday() {
 		return fmt.Sprintf("KeyForge Chains #%d", v.Number)
+	}
+
+	if v.Daily() {
+		return fmt.Sprintf("KeyForge Chains #%d · %s", v.Number, v.Day.Format("Jan 2, 2006"))
 	}
 
 	return "KeyForge Chains · Random puzzle"
@@ -179,9 +173,6 @@ func (v PageView) DayLabel() string {
 
 	return v.Day.Format("Mon, Jan 2, 2006")
 }
-
-// URL is the puzzle's full address.
-func (v PageView) URL() string { return v.Base + PuzzleURL(v.ID) }
 
 // PuzzleURL is the path of a puzzle ID: a day or a random ID.
 func PuzzleURL(id string) string {
@@ -436,17 +427,12 @@ func mistakeDots(left int) []bool {
 	return dots
 }
 
-// statusExpr is true when the day's stored game has the status.
-func statusExpr(day, status string) string {
-	return "chains.status(" + js(day) + ") === " + js(status)
-}
-
-// OGImageURL is the path of a puzzle's link-preview image. A day's image has
-// the day in its path, so today's image never goes stale.
+// OGImageURL is the path of a puzzle's link-preview image, a JPEG. A day's
+// image has the day in its path, so today's image never goes stale.
 func OGImageURL(id string) string {
 	if _, ok := puzzle.ParseDay(id); ok {
-		return "/og/d/" + id + ".png"
+		return "/og/d/" + id + ".jpg"
 	}
 
-	return "/og/p/" + id + ".png"
+	return "/og/p/" + id + ".jpg"
 }

@@ -10,11 +10,11 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/http"
-	"strings"
 	"sync"
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
 	"github.com/dmikalova/mklv-ui/sitemap"
 	"github.com/dmikalova/project-standards/web/compress"
@@ -118,12 +118,17 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.today)
 	mux.HandleFunc("GET /d/{day}", s.day)
 	mux.HandleFunc("GET /p/{id}", s.randomPuzzle)
+	// The Random link of the header is a GET. The POST stays for old pages.
+	mux.HandleFunc("GET /random", s.randomDay)
 	mux.HandleFunc("POST /random", s.randomDay)
 	mux.HandleFunc("POST /guess", s.guess)
-	mux.HandleFunc("GET /calendar", s.calendar)
+	mux.Handle("GET /calendar", layout.MonthHandler(
+		func(r *http.Request) layout.CalendarHooks { return web.Hooks(s.localToday(r)) },
+		s.localToday,
+	))
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
 	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
-	mux.HandleFunc("GET /favicon.svg", favicon)
+	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.SiteURL+sitemap.Path)))
 
 	// The sitemap lists only the home page. No page has a real date of
@@ -140,6 +145,9 @@ func (s *Server) Handler() http.Handler {
 	if s.feedback != nil {
 		mux.Handle("POST /api/feedback", s.feedback)
 	}
+
+	// Every other path gets the 404 page in the page shell.
+	mux.Handle("GET /", web.NotFoundHandler(s.feedback != nil))
 
 	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
 }
@@ -161,12 +169,17 @@ func (s *Server) today(w http.ResponseWriter, r *http.Request) {
 func (s *Server) day(w http.ResponseWriter, r *http.Request) {
 	d, ok := puzzle.ParseDay(r.PathValue("day"))
 	if !ok || !s.playable(d) {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 
 		return
 	}
 
 	s.serveDay(w, r, d)
+}
+
+// notFound writes the 404 page in the page shell.
+func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
+	web.NotFoundHandler(s.feedback != nil).ServeHTTP(w, r)
 }
 
 func (s *Server) serveDay(w http.ResponseWriter, r *http.Request, d time.Time) {
@@ -184,19 +197,11 @@ func (s *Server) serveDay(w http.ResponseWriter, r *http.Request, d time.Time) {
 	// tz cookie, so no page is cached.
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Vary", "Cookie")
-	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, web.CalendarFor(d, today), r)))
+	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, r)))
 }
 
-func (s *Server) pageView(
-	p *puzzle.Puzzle,
-	nav web.DayNav,
-	cal web.CalendarView,
-	r *http.Request,
-) web.PageView {
-	v := web.NewPageView(p, nav, cal, baseURL(r), s.feedback != nil)
-	v.Canonical = web.Canonical(r.URL.Path)
-
-	return v
+func (s *Server) pageView(p *puzzle.Puzzle, nav web.DayNav, r *http.Request) web.PageView {
+	return web.NewPageView(p, nav, r.URL.Path, s.feedback != nil)
 }
 
 // dayPuzzle returns the puzzle of day d. The first request for a day makes a
@@ -317,14 +322,14 @@ func (s *Server) loadPuzzle(ctx context.Context, id string) (*puzzle.Puzzle, err
 func (s *Server) randomPuzzle(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !puzzle.ValidRandomID(id) {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 
 		return
 	}
 
 	p, err := s.loadPuzzle(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
-		http.NotFound(w, r)
+		s.notFound(w, r)
 
 		return
 	}
@@ -338,7 +343,7 @@ func (s *Server) randomPuzzle(w http.ResponseWriter, r *http.Request) {
 	today := s.localToday(r)
 	nav := web.DayNav{Today: today}
 	w.Header().Set("Vary", "Cookie")
-	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, web.CalendarFor(time.Time{}, today), r)))
+	s.render(w, r, web.PuzzlePage(s.pageView(p, nav, r)))
 }
 
 // randomDay redirects to the puzzle of a random day, from puzzle #1 to the
@@ -494,21 +499,6 @@ func (s *Server) validID(id string) bool {
 	return puzzle.ValidRandomID(id)
 }
 
-// calendar answers the day picker's month buttons with that month.
-func (s *Server) calendar(w http.ResponseWriter, r *http.Request) {
-	today := s.localToday(r)
-	w.Header().Set("Vary", "Cookie")
-
-	selected, _ := puzzle.ParseDay(r.URL.Query().Get("day"))
-	cal := web.CalendarFor(selected, today)
-
-	if year, month, ok := web.ParseMonth(r.URL.Query().Get("month")); ok {
-		cal = web.NewCalendar(year, month, selected, today)
-	}
-
-	s.patch(datastar.NewSSE(w, r), web.Calendar(cal))
-}
-
 func (s *Server) patch(sse *datastar.ServerSentEventGenerator, c templ.Component) {
 	if err := sse.PatchElementTempl(c); err != nil {
 		s.log.Warn("patch an element", "error", err)
@@ -539,24 +529,6 @@ func (s *Server) fail(w http.ResponseWriter, what string, err error, attrs ...an
 	http.Error(w, "Something went wrong. Try again in a moment.", http.StatusInternalServerError)
 }
 
-// baseURL is the scheme and host the client used. Cloud Run ends TLS in
-// front of the service and says so in X-Forwarded-Proto.
-func baseURL(r *http.Request) string {
-	scheme := "https"
-	if p := r.Header.Get("X-Forwarded-Proto"); p != "" {
-		scheme = p
-	} else if r.TLS == nil && isLocal(r.Host) {
-		scheme = "http"
-	}
-
-	return scheme + "://" + r.Host
-}
-
-func isLocal(host string) bool {
-	return strings.HasPrefix(host, "localhost") || strings.HasPrefix(host, "127.0.0.1") ||
-		strings.HasPrefix(host, "[::1]")
-}
-
 // newRNG returns a generator seeded from crypto/rand, so puzzles cannot be
 // predicted.
 func newRNG() *rand.Rand {
@@ -567,12 +539,6 @@ func newRNG() *rand.Rand {
 	return rand.New(
 		rand.NewPCG(binary.LittleEndian.Uint64(seed[:8]), binary.LittleEndian.Uint64(seed[8:])),
 	)
-}
-
-// favicon serves the key logo that every keyforge.cards site shares.
-func favicon(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Cache-Control", "public, max-age=86400")
-	http.ServeFileFS(w, r, web.Static, "img/favicon.svg")
 }
 
 // generateTries is how many searches the server runs for one puzzle.

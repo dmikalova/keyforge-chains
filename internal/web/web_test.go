@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dmikalova/mklv-ui/layout"
+
 	"github.com/dmikalova/keyforge-chains/internal/category"
 	"github.com/dmikalova/keyforge-chains/internal/game"
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
@@ -63,13 +65,7 @@ func TestShareAndStats(t *testing.T) {
 func TestPageRenders(t *testing.T) {
 	p := testPuzzle()
 	today := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
-	v := NewPageView(
-		p,
-		DayNav{Day: p.Day, Today: today},
-		CalendarFor(p.Day, today),
-		"https://x",
-		true,
-	)
+	v := NewPageView(p, DayNav{Day: p.Day, Today: today}, "/d/2018-11-16", true)
 
 	var b bytes.Buffer
 	if err := PuzzlePage(v).Render(context.Background(), &b); err != nil {
@@ -78,10 +74,29 @@ func TestPageRenders(t *testing.T) {
 
 	html := b.String()
 
-	for _, want := range []string{"Puzzle #2", `data-pos="15"`, `alt="Card"`, "feedback-form", "/d/2018-11-15"} {
+	for _, want := range []string{
+		"Puzzle #2", `data-pos="15"`, `alt="Card"`, "feedback-form", "/d/2018-11-15",
+		"<title>KeyForge Chains #2 · Nov 16, 2018</title>",
+		"the puzzle of Friday, November 16, 2018",
+		`<link rel="canonical" href="https://chains.keyforge.cards/d/2018-11-16">`,
+		`<meta property="og:image" content="https://chains.keyforge.cards/og/d/2018-11-16.jpg">`,
+		`<meta property="og:image:type" content="image/jpeg">`,
+		`href="https://gallery.keyforge.cards/card/c"`,
+		`class="mk-datenav"`, `<span>Today</span>`, `data-mk-random`,
+		`src="/static/js/chains.js?v=`,
+	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("the page has no %q", want)
 		}
+	}
+
+	// The site scripts load with defer, after the page.
+	if strings.Contains(html, `chains.js?v=`+Site.Files.Version("js/chains.js")+`">`) {
+		t.Error("chains.js is not deferred")
+	}
+
+	if strings.Contains(html, "<footer") || strings.Count(html, "<h1") != 1 {
+		t.Error("the page has a footer or not one h1")
 	}
 
 	if strings.Contains(html, "Group 0") {
@@ -111,7 +126,7 @@ func TestDayNav(t *testing.T) {
 func TestCalendar(t *testing.T) {
 	today := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
 
-	c := NewCalendar(2010, 1, time.Time{}, today)
+	c := layout.NewCalendar(2010, 1, time.Time{}, today, Hooks(today))
 	if c.Year != 2018 || c.Month != 11 || c.Prev != "" || c.Next == "" {
 		t.Errorf("clamped to %d-%d, prev %q next %q", c.Year, c.Month, c.Prev, c.Next)
 	}
@@ -120,21 +135,14 @@ func TestCalendar(t *testing.T) {
 		t.Errorf("November 2018 starts on a Thursday: %+v", c.Weeks[0])
 	}
 
-	if c.Weeks[2][4].Disabled || c.Weeks[2][4].Date.Day() != 15 {
+	if c.Weeks[2][4].Disabled || c.Weeks[2][4].Date.Day() != 15 ||
+		c.Weeks[2][4].URL != "/d/2018-11-15" {
 		t.Errorf("2018-11-15 is not playable: %+v", c.Weeks[2][4])
 	}
 
-	c = NewCalendar(2030, 5, today, today)
+	c = layout.NewCalendar(2030, 5, today, today, Hooks(today))
 	if c.Year != 2026 || c.Month != 11 || c.Next != "" {
 		t.Errorf("clamped to %d-%d", c.Year, c.Month)
-	}
-
-	if y, m, ok := ParseMonth("2020-02"); !ok || y != 2020 || m != 2 {
-		t.Error("ParseMonth")
-	}
-
-	if _, _, ok := ParseMonth("x"); ok {
-		t.Error("ParseMonth took x")
 	}
 
 	if got := CalendarURL(2020, 13, today); got != "/calendar?month=2021-01&day=2026-11-30" {

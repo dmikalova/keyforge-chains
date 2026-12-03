@@ -4,9 +4,10 @@
   font-display: swap;
 }
 
-/* The theme (theme.css, from mklv-ui) sets the color roles. This file maps
-   them to the parts of the page. The tier colors are the Connections colors,
-   the same in every theme. */
+/* The theme of mklv-ui sets the color roles, and ui.css of mklv-ui styles
+   the header, the menu, the dialogs and the date navigation. This file maps
+   the roles to the parts of the puzzle. The tier colors are the Connections
+   colors, the same in every theme and mode, with dark text on them. */
 :root {
   --page: var(--surface-container-low);
   --card: var(--surface-container-high);
@@ -18,14 +19,10 @@
   --tier-blue: #b0c4ef;
   --tier-purple: #ba81c5;
   --on-tier: #1b1b1b;
-  --won: #2e6b3a;
-  --lost: #7a2e2e;
 }
 
 * {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 [hidden] {
@@ -37,38 +34,36 @@ html {
 }
 
 body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
   background: var(--page);
   color: var(--on-surface);
   font-family:
     "Noto Color Emoji First", -apple-system, BlinkMacSystemFont, "Segoe UI",
     Roboto, Oxygen, Ubuntu, "Noto Color Emoji", sans-serif;
   line-height: 1.4;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  overflow-x: hidden;
 }
 
-a {
+/* The reset and the buttons apply to the puzzle only, not to the header and
+   the dialogs of the frame. */
+:where(main, #zooms, #peek, .howto) :where(*) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(main, #zooms, #peek) a {
   color: var(--primary);
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button,
-a.button {
+:where(main, #zooms) :where(button, a.button) {
   cursor: pointer;
   background: var(--card);
   color: var(--on-surface);
   border: 1px solid var(--outline);
   border-radius: 999px;
   padding: 0.45rem 1rem;
+  font: inherit;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -77,22 +72,15 @@ a.button {
   font-weight: 600;
 }
 
-button.primary,
-a.button.primary {
+:where(main, #zooms) :where(button.primary, a.button.primary) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
 }
 
-button:disabled {
+:where(main, #zooms) button:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.icon {
-  width: 1rem;
-  height: 1rem;
-  color: var(--primary);
 }
 
 .sr {
@@ -103,71 +91,11 @@ button:disabled {
   clip-path: inset(50%);
 }
 
-/* Header */
-
-.top {
-  width: 100%;
-  max-width: 760px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.6rem 16px;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.brand .home {
-  display: grid;
-  place-items: center;
-}
-
-.brand .name {
-  font-family: "TeutonFett", serif;
-  font-size: 1.45rem;
-  color: var(--primary);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.actions {
-  display: flex;
-  gap: 0.4rem;
-  flex: none;
-}
-
-.actions button {
-  height: 2.2rem;
-  min-width: 2.2rem;
-  padding: 0 0.7rem;
-}
-
-.actions .mark {
-  font-size: 1.05rem;
-  line-height: 1;
-}
-
-@media (max-width: 420px) {
-  .brand .name {
-    font-size: 1.2rem;
-  }
-
-  .actions .label {
-    display: none;
-  }
-}
-
-/* Day navigation and calendar, as on bingo.keyforge.cards */
-
 main {
   width: 100%;
   max-width: 760px;
-  padding: 0 16px 1.5rem;
+  margin: 0 auto;
+  padding: 0.75rem 16px 1.5rem;
 }
 
 .new-day {
@@ -182,154 +110,6 @@ main {
 .new-day a {
   color: inherit;
   font-weight: 700;
-}
-
-.daynav {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0 0.5rem;
-}
-
-.daynav .arrow {
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border: 1px solid var(--outline);
-  border-radius: 999px;
-  color: var(--on-surface);
-  font-size: 1.3rem;
-  line-height: 1;
-  text-decoration: none;
-}
-
-.daynav .disabled {
-  opacity: 0.35;
-}
-
-.daypick {
-  position: relative;
-}
-
-.day-button {
-  height: 2.2rem;
-  font-weight: 500;
-}
-
-.calendar-pop {
-  position: absolute;
-  top: calc(100% + 0.5rem);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 20;
-  width: min(20rem, calc(100vw - 32px));
-  background: var(--card);
-  border: 1px solid var(--outline);
-  border-radius: var(--radius);
-  padding: 0.75rem;
-  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
-}
-
-.cal-head {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-}
-
-.cal-head select {
-  flex: 1;
-  background: var(--surface);
-  color: var(--on-surface);
-  border: 1px solid var(--outline);
-  border-radius: 6px;
-  padding: 0.2rem;
-  font-size: 0.875rem;
-}
-
-.cal-step {
-  background: none;
-  border: none;
-  color: var(--on-surface);
-  font-size: 1.3rem;
-  padding: 0 0.4rem;
-}
-
-.cal-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 3px;
-  text-align: center;
-}
-
-.cal-label {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.cal-day {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 6px;
-  color: var(--on-surface);
-  text-decoration: none;
-  font-size: 0.85rem;
-}
-
-a.cal-day:hover {
-  background: var(--surface-bright);
-}
-
-.cal-day.disabled {
-  opacity: 0.3;
-}
-
-.cal-day.today {
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-.cal-day.won:not(.selected),
-.swatch.won {
-  background: var(--won);
-  color: #fff;
-}
-
-.cal-day.lost:not(.selected),
-.swatch.lost {
-  background: var(--lost);
-  color: #fff;
-}
-
-.cal-day.playing:not(.selected),
-.swatch.playing {
-  box-shadow: inset 0 0 0 2px var(--tier-yellow);
-}
-
-.cal-day.selected {
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.cal-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.35rem;
-  margin-top: 0.5rem;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.swatch {
-  display: inline-block;
-  width: 0.8rem;
-  height: 0.8rem;
-  border-radius: 3px;
-  margin-left: 0.3rem;
 }
 
 /* Heading */
@@ -438,8 +218,8 @@ a.cal-day:hover {
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--outline);
-  background: rgb(0 0 0 / 60%);
-  color: #fff;
+  background: color-mix(in srgb, var(--surface-container-highest) 85%, transparent);
+  color: var(--on-surface);
   font-family: Georgia, serif;
   font-style: italic;
   font-size: 0.8rem;
@@ -645,7 +425,7 @@ dialog.zoom {
 }
 
 dialog.zoom::backdrop {
-  background: rgb(0 0 0 / 80%);
+  background: color-mix(in srgb, var(--scrim) 80%, transparent);
 }
 
 .zoom-card {
@@ -678,9 +458,7 @@ dialog.zoom::backdrop {
   min-width: 0;
 }
 
-.zoom-info h2,
-.help-card h2,
-.feedback-card h2 {
+.zoom-info h2 {
   font-family: "TeutonFett", sans-serif;
   font-weight: 400;
   padding-right: 2.5rem;
@@ -760,7 +538,7 @@ body:not(:has(#game[data-over])) .gallery-link {
   z-index: 30;
   width: min(620px, calc(100vw - 16px));
   pointer-events: none;
-  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--scrim) 55%, transparent);
   border-radius: var(--radius);
 }
 
@@ -773,96 +551,26 @@ body:not(:has(#game[data-over])) .gallery-link {
   flex-basis: 260px;
 }
 
-/* Help and feedback */
+/* How to play, in the Help dialog of the frame */
 
-.help-card,
-.feedback-card {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.6rem;
-  width: min(520px, calc(100vw - 16px));
-}
-
-.help-card ul {
-  padding-left: 1.1rem;
+.howto ul {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  padding-left: 1.1rem;
 }
 
-.help-card .tiers {
-  list-style: none;
+.howto .tiers {
+  margin: 0.6rem 0;
   padding: 0;
+  list-style: none;
 }
 
-.help-card .tiers li {
-  color: var(--on-tier);
-  border-radius: 6px;
+.howto .tiers li {
   padding: 0.3rem 0.6rem;
-  font-weight: 600;
-}
-
-.feedback-help {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.feedback-card textarea {
-  width: 100%;
-  resize: vertical;
-  padding: 0.5rem;
-  border: 1px solid var(--outline);
-  border-radius: var(--radius);
-  background: var(--surface-container);
-  color: var(--on-surface);
-}
-
-.feedback-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-#feedback-status {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-/* Footer */
-
-.site {
-  margin-top: auto;
-  padding: 1rem 16px 1.5rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.site p {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.site .fine {
-  margin-top: 0.4rem;
-  font-size: 0.75rem;
-}
-
-.theme-picker select {
-  margin-left: 0.25rem;
-  background: var(--card);
-  color: var(--on-surface);
-  border: 1px solid var(--outline);
   border-radius: 6px;
-  padding: 0.1rem 0.3rem;
-}
-
-.theme-picker:has(select:empty) {
-  display: none;
+  color: var(--on-tier);
+  font-weight: 600;
 }
 
 /* On a desk, the cards shrink so the 4 rows fit the screen height. A hover
@@ -883,10 +591,6 @@ body:not(:has(#game[data-over])) .gallery-link {
   .heading {
     font-size: 1.35rem;
     margin-bottom: 0.4rem;
-  }
-
-  .daynav {
-    margin-bottom: 0.3rem;
   }
 
   .grid,

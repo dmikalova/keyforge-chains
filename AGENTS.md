@@ -32,7 +32,6 @@ at the screenshots in `tmp/ui`.
 | `internal/store`      | The Postgres queries                                      |
 | `internal/server`     | The routes                                                |
 | `internal/web`        | templ pages, view models and the embedded static files    |
-| `internal/feedback`   | The feedback form sender, copied from keyforge-wordle     |
 | `internal/og`         | The link preview image of a puzzle                        |
 | `internal/config`     | Reading `/secrets/config.json` and validating it          |
 | `uicheck`             | The browser checks of `mage ui:check` (its own Go module) |
@@ -52,13 +51,27 @@ at the screenshots in `tmp/ui`.
   puzzle.
 - **Commit the generated templ code.** Run `mage templ` after editing a
   `.templ` file.
-- **Do not edit the theme files by hand.** Run `mage theme`.
+- **The frame and the themes come from keyforge-ui and mklv-ui.** Do not
+  add a header, a footer, a dialog, a date control or a theme file here.
+  `web.Site` gets them from `kfui.NewSite`. The date controls are
+  `layout.DateNavBar` in the header middle. Change the house themes in
+  keyforge-ui, and the components in mklv-ui.
+- **Use theme roles for colors.** The tier colors are the only fixed colors.
+  Check the page in dark and in light mode.
+- **Keep the page script small and deferred.** `chains.js` holds the game
+  helpers, the card zoom and the peek. `ui.js` of mklv-ui does the menu, the
+  dialogs and the keys. `chains.js` sets `mklvCalendar.status`, so it comes
+  before `calendar.js` in `Site.Scripts`.
 - **A future day stays hidden.** A day is playable when it has started
   somewhere on Earth: the day is not after the date at UTC+14 now.
-  `/d/<day>`, `/og/d/<day>.png` and `POST /guess` refuse a later day.
+  `/d/<day>`, `/og/d/<day>.jpg` and `POST /guess` refuse a later day.
 - **The day is local.** `/`, the calendar, the arrows and Random use the
-  date in the zone of the `tz` cookie (UTC without it). The cookie contract
-  is shared with keyforge-wordle and keyforge-bingo: do not change it alone.
+  date in the zone of the `tz` cookie (UTC without it). `tz.js` and
+  `localday` of mklv-ui write and read the cookie. They are shared with the
+  other keyforge.cards sites: do not change the contract alone.
+- **The preview images are JPEGs.** `/og/d/<day>.jpg` and `/og/p/<id>.jpg`
+  have `og:image:type` `image/jpeg`. An old `.png` link gets a 301 to the
+  JPEG. The `og:image` URL uses `web.SiteURL`, never the request host.
 - **A page has one canonical URL.** The canonical link is `web.SiteURL` and
   the routed path. Do not use the request host. No query parameter selects
   the content, so the canonical URL has no query. `/` is `/`, `/d/<day>` and

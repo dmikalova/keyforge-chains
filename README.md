@@ -26,27 +26,29 @@ site reads it again when it changes, so a new set needs no deploy.
 
 ## Routes
 
-| Route                 | Purpose                                         |
-| --------------------- | ----------------------------------------------- |
-| `GET /`               | Today's puzzle                                  |
-| `GET /d/{day}`        | The puzzle of a day (YYYY-MM-DD)                |
-| `GET /p/{id}`         | A stored random puzzle (no new ones)            |
-| `POST /random`        | Redirect to a random day up to today            |
-| `POST /guess`         | Check the guesses (Datastar SSE)                |
-| `GET /calendar`       | One month of the day picker (Datastar SSE)      |
-| `GET /og/d/{day}.png` | The link preview image of a day                 |
-| `GET /og/p/{id}.png`  | The preview image of a stored random puzzle     |
-| `POST /api/feedback`  | Send feedback to Discord                        |
-| `GET /static/*`       | Embedded CSS, JS, fonts and images              |
-| `GET /favicon.svg`    | The key logo that every keyforge.cards site has |
-| `GET /health`         | Liveness, no database                           |
+| Route                   | Purpose                                              |
+| ----------------------- | ---------------------------------------------------- |
+| `GET /`                 | Today's puzzle                                       |
+| `GET /d/{day}`          | The puzzle of a day (YYYY-MM-DD)                     |
+| `GET /p/{id}`           | A stored random puzzle (no new ones)                 |
+| `GET`, `POST /random`   | Redirect to a random day up to today                 |
+| `POST /guess`           | Check the guesses (Datastar SSE)                     |
+| `GET /calendar`         | One month of the calendar as HTML (mklv-ui `layout`) |
+| `GET /og/d/{day}.jpg`   | The link preview image of a day                      |
+| `GET /og/p/{id}.jpg`    | The preview image of a stored random puzzle          |
+| `GET /og/*/{id}.png`    | A 301 to the JPEG of an old preview link             |
+| `POST /api/feedback`    | Send feedback to Discord                             |
+| `GET /static/*`         | The site files, the mklv-ui files and the themes     |
+| `GET /favicon.svg`      | The key icon of the default theme                    |
+| `GET /sitemap.xml`      | The sitemap: `/` only                                |
+| `GET /health`           | Liveness, no database                                |
+| Every other `GET`       | The 404 page in the page frame                       |
 
 ## Developing
 
 ```sh
 mage ci:fix && mage ci:check # must print ALL GREEN
 mage templ                   # after editing a .templ file
-mage theme                   # after editing theme/themes.json
 ```
 
 Run it against a local Postgres with `db/schema.hcl` applied:
