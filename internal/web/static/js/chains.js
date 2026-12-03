@@ -167,7 +167,11 @@
     }, 450);
   });
   document.addEventListener("pointermove", (e) => {
-    if (pressTimer && pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10) {
+    if (
+      pressTimer &&
+      pressStart &&
+      Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10
+    ) {
       cancelPress();
     }
   });
@@ -230,7 +234,8 @@
     const left = r.right + 12 + w < innerWidth ? r.right + 12 : Math.max(8, r.left - 12 - w);
     // The peek stays below the sticky header. ui.js keeps its height in
     // --mk-top.
-    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mk-top")) || 0;
+    const head =
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mk-top")) || 0;
     const min = head + 8;
     const top = Math.min(Math.max(min, r.top), Math.max(min, innerHeight - h - 8));
     peek.style.left = left + "px";
