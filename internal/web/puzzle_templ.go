@@ -158,7 +158,7 @@ func PuzzlePage(v PageView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Base, PuzzleURL(v.ID), OGImageURL(v.ID)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Canonical, v.Base, OGImageURL(v.ID)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

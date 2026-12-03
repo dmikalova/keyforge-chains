@@ -14,6 +14,16 @@ import (
 	"github.com/dmikalova/keyforge-chains/internal/store"
 )
 
+// SiteURL is the production address of the site. The canonical links, the
+// sitemap and the share text use it. Do not use the request host: a Cloud
+// Run host must not get into a link.
+const SiteURL = "https://chains.keyforge.cards"
+
+// Canonical returns the canonical URL of a page: SiteURL and the routed
+// path. No query parameter selects the content of a page, so the canonical
+// URL has no query.
+func Canonical(path string) string { return SiteURL + path }
+
 // GalleryBase is the card gallery. A card's page is GalleryBase + "/?card=<id>".
 const GalleryBase = "https://gallery.keyforge.cards"
 
@@ -108,7 +118,9 @@ type PageView struct {
 	// Feedback is true when the feedback form can send.
 	Feedback bool
 	Base     string
-	Game     GameView
+	// Canonical is the canonical URL of the page. It is also the og:url.
+	Canonical string
+	Game      GameView
 }
 
 // NewPageView returns the page of a puzzle with the fresh game.
@@ -341,7 +353,7 @@ func NewGameView(
 // link.
 func ShareText(p *puzzle.Puzzle, s *game.State) string {
 	head := "KeyForge Chains · random puzzle"
-	link := "https://chains.keyforge.cards" + PuzzleURL(p.ID)
+	link := SiteURL + PuzzleURL(p.ID)
 
 	if p.Daily() {
 		head = fmt.Sprintf("KeyForge Chains #%d (%s)", p.Number(), p.Day.Format(puzzle.DateLayout))

@@ -8,7 +8,7 @@ import (
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
 templ PuzzlePage(v PageView) {
-	@page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Base, PuzzleURL(v.ID), OGImageURL(v.ID)) {
+	@page(v.Title(), "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day.", v.Canonical, v.Base, OGImageURL(v.ID)) {
 		<body>
 			@header(v.Feedback)
 			<main

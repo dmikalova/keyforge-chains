@@ -59,6 +59,14 @@ at the screenshots in `tmp/ui`.
 - **The day is local.** `/`, the calendar, the arrows and Random use the
   date in the zone of the `tz` cookie (UTC without it). The cookie contract
   is shared with keyforge-wordle and keyforge-bingo: do not change it alone.
+- **A page has one canonical URL.** The canonical link is `web.SiteURL` and
+  the routed path. Do not use the request host. No query parameter selects
+  the content, so the canonical URL has no query. `/` is `/`, `/d/<day>` and
+  `/p/<id>` are their own canonical URL. The og:url uses the same value. An
+  error page has no canonical link.
+- **The crawler files come from mklv-ui.** `robots.txt` is the
+  `mklv-ui/robots` policy with a `Sitemap:` line. `/sitemap.xml` lists only
+  `/`. It has no `lastmod`, because no page has a real date of change.
 - **`/health` never touches the database.**
 - **The Discord webhook URL is a credential.** It never appears in a log or an
   error.

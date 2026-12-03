@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/dmikalova/mklv-ui/robots"
+	"github.com/dmikalova/mklv-ui/sitemap"
 	"github.com/dmikalova/project-standards/web/compress"
 	"github.com/starfederation/datastar-go/datastar"
 
@@ -122,7 +124,13 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
 	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
 	mux.HandleFunc("GET /favicon.svg", favicon)
-	mux.HandleFunc("GET /robots.txt", handleRobots)
+	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.SiteURL+sitemap.Path)))
+
+	// The sitemap lists only the home page. No page has a real date of
+	// change, so the sitemap has no lastmod.
+	site := sitemap.Handler(sitemap.Static(sitemap.URL{Loc: web.SiteURL + "/"}))
+	mux.Handle("GET "+sitemap.Path, site)
+	mux.Handle("GET "+sitemap.PartPattern, site)
 	mux.Handle("GET /static/", web.StaticHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
@@ -185,7 +193,10 @@ func (s *Server) pageView(
 	cal web.CalendarView,
 	r *http.Request,
 ) web.PageView {
-	return web.NewPageView(p, nav, cal, baseURL(r), s.feedback != nil)
+	v := web.NewPageView(p, nav, cal, baseURL(r), s.feedback != nil)
+	v.Canonical = web.Canonical(r.URL.Path)
+
+	return v
 }
 
 // dayPuzzle returns the puzzle of day d. The first request for a day makes a
