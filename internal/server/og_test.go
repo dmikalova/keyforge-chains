@@ -178,3 +178,24 @@ func TestOGFallback(t *testing.T) {
 		t.Errorf("image fallback = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 }
+
+// TestLiveTile checks the live tile of the landing page: the board of today
+// and its mask, with CORS for the mask.
+func TestLiveTile(t *testing.T) {
+	ts, _ := newTestServer(t)
+
+	for path, typ := range map[string]string{"/og/tile.jpg": "image/jpeg", "/og/tile.png": "image/png"} {
+		resp := head(t, ts, path)
+		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != typ ||
+			resp.Header.Get("Access-Control-Allow-Origin") != "*" || resp.Body.Len() < 100 {
+			t.Errorf(
+				"%s: %d %s %q %d bytes",
+				path,
+				resp.StatusCode,
+				resp.Header.Get("Content-Type"),
+				resp.Header.Get("Access-Control-Allow-Origin"),
+				resp.Body.Len(),
+			)
+		}
+	}
+}

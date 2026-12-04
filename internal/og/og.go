@@ -60,6 +60,7 @@ type Renderer struct {
 
 	mu    sync.Mutex
 	cache *lru
+	tile  tileLayer
 }
 
 // New returns a Renderer that keeps up to size images. A nil fetch gets the
@@ -251,4 +252,43 @@ func (l *lru) add(key string, b []byte) {
 		en, _ := last.Value.(entry)
 		delete(l.items, en.key)
 	}
+}
+
+// Tile returns the tile layer of the landing page for a puzzle: its 16
+// cards in a grid, without the background or the title, and the alpha mask.
+// It keeps the layer of the last puzzle that it drew. It fails if a card
+// image does not load, so a tile never shows missing art.
+func (r *Renderer) Tile(ctx context.Context, p *puzzle.Puzzle) (jpg, mask []byte, err error) {
+	r.mu.Lock()
+	t := r.tile
+	r.mu.Unlock()
+
+	if t.id == p.ID && t.jpg != nil {
+		return t.jpg, t.mask, nil
+	}
+
+	cards, ok := r.loadCards(ctx, p)
+	if !ok {
+		return nil, nil, errors.New("og: a card image of the tile did not load")
+	}
+
+	s := r.base
+	s.Art = kfpreview.CardGrid(cards, gridColumns)
+
+	jpg, mask, err = kfpreview.TileLayer(s)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	r.mu.Lock()
+	r.tile = tileLayer{id: p.ID, jpg: jpg, mask: mask}
+	r.mu.Unlock()
+
+	return jpg, mask, nil
+}
+
+// tileLayer is the tile picture and mask of a puzzle.
+type tileLayer struct {
+	id        string
+	jpg, mask []byte
 }

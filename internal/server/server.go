@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/httpx"
 	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
@@ -128,6 +129,8 @@ func (s *Server) Handler() http.Handler {
 		s.localToday,
 	))
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
+	mux.HandleFunc("GET "+kfui.LiveTilePath, s.tile)
+	mux.HandleFunc("GET "+kfui.LiveMaskPath, s.tile)
 	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.SiteURL+sitemap.Path)))

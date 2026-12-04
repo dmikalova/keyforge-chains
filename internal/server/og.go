@@ -146,3 +146,44 @@ func (s *Server) ogFallback(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Cache-Control", cacheShort)
 	_, _ = w.Write(b)
 }
+
+// cacheTile is the header of the live tile: it is the board of today (UTC),
+// so the landing page shows the new board within the hour.
+const cacheTile = "public, max-age=3600"
+
+// tile serves the live tile of the landing page: the board of today,
+// /og/tile.jpg, and its mask, /og/tile.png. The landing page is on another
+// host and uses the mask in CSS, so the answer allows any origin.
+func (s *Server) tile(w http.ResponseWriter, r *http.Request) {
+	ctx, cancel := context.WithTimeout(r.Context(), ogTimeout)
+	defer cancel()
+
+	var jpg, mask []byte
+
+	day, _ := puzzle.ParseDay(s.now().UTC().Format(puzzle.DateLayout))
+
+	p, err := s.dayPuzzle(ctx, day)
+	if err == nil {
+		jpg, mask, err = s.og.Tile(ctx, p)
+	}
+
+	if err != nil {
+		s.log.Warn("draw the live tile", "error", err)
+		http.Error(w, "no tile", http.StatusServiceUnavailable)
+
+		return
+	}
+
+	w.Header().Set("Access-Control-Allow-Origin", "*")
+	w.Header().Set("Cache-Control", cacheTile)
+
+	if strings.HasSuffix(r.URL.Path, ".png") {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write(mask)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "image/jpeg")
+	_, _ = w.Write(jpg)
+}
