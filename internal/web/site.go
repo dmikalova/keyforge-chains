@@ -61,7 +61,6 @@ var Site = func() *layout.Site {
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next day"},
 		},
-		Fonts:  []layout.Font{{Name: "font/TeutonFett-Regular.woff", Type: "font/woff"}},
 		Styles: []string{"css/app.css"},
 		// chains.js sets the status hook of the calendar, so it comes first.
 		Scripts:  []string{"js/chains.js", assets.Calendar},
