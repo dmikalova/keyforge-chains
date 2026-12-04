@@ -220,9 +220,10 @@ The user was asleep. These decisions were made without a question.
     It replaced the keyforge.cards image on 2026-11-30.
 25. **The header shows the key logo as the link to keyforge.cards**, then the
     site name. The footer has the theme picker, as on keyforge.cards.
-26. **On a desk, a hover of 0.6 seconds shows a peek** of the card zoom next
-    to the card. A click on the i button opens the full zoom. On a phone, a
-    long press of 0.45 seconds opens the zoom.
+26. **On a desk, a hover of 0.35 seconds shows a peek** of the card view next
+    to the card. A click on the i button opens the card view in a dialog. On
+    a phone, a long press of 0.45 seconds opens it. The card view is the
+    shared one of mklv-ui `peek` (2026-12-04).
 27. **A wrong guess keeps the selection**, as in Connections. A right guess
     clears it.
 28. **`mage ui:check` reads the answers from the database.** Without `-db`,
@@ -644,6 +645,9 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
   patch replaced it.
 - `mage ui:check` checks the hover, the long press and the i button at the
   start, after a wrong guess, after a right guess, and on a solved row.
+- 2026-12-04: the card views are mklv-ui `peek`. The arrow keys and a swipe
+  step through the cards in the dialog, in screen order. The checks also
+  cover the solved rows and the guess history after the game ends.
 
 ## Link preview
 

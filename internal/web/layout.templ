@@ -1,9 +1,6 @@
 package web
 
-import (
-	"github.com/dmikalova/mklv-ui/icons"
-	"github.com/dmikalova/mklv-ui/layout"
-)
+import "github.com/dmikalova/mklv-ui/layout"
 
 // page is the HTML shell of the puzzle page: the mklv-ui page shell with the
 // keyforge.cards header and dialogs. The date navigation is in the header.
@@ -45,8 +42,4 @@ templ howToPlay() {
 		</ul>
 		<p>A new puzzle starts every day at midnight in your time zone. Pick any day back to 2018-11-15 in the calendar, or tap Random to play a random day.</p>
 	</div>
-}
-
-templ closeIcon() {
-	@icons.Close(icons.Size(16))
 }

@@ -41,16 +41,16 @@ body {
 
 /* The reset and the buttons apply to the puzzle only, not to the header and
    the dialogs of the frame. */
-:where(main, #zooms, #peek, .howto) :where(*) {
+:where(main, .howto) :where(*) {
   margin: 0;
   padding: 0;
 }
 
-:where(main, #zooms, #peek) a {
+:where(main) a {
   color: var(--primary);
 }
 
-:where(main, #zooms) :where(button, a.button) {
+:where(main) :where(button, a.button) {
   cursor: pointer;
   background: var(--card);
   color: var(--on-surface);
@@ -66,13 +66,13 @@ body {
   font-weight: 600;
 }
 
-:where(main, #zooms) :where(button.primary, a.button.primary) {
+:where(main) :where(button.primary, a.button.primary) {
   background: var(--primary);
   border-color: var(--primary);
   color: var(--on-primary);
 }
 
-:where(main, #zooms) button:disabled {
+:where(main) button:disabled {
   opacity: 0.45;
   cursor: default;
 }
@@ -395,143 +395,10 @@ main {
   font-weight: 700;
 }
 
-/* The card zoom, as in the card gallery. It is a dialog. */
-
-dialog.zoom {
-  margin: auto;
-  border: none;
-  padding: 0;
-  background: transparent;
-  color: var(--on-surface);
-  max-width: min(960px, calc(100% - 16px));
-  max-height: calc(100% - 16px);
-}
-
-dialog.zoom::backdrop {
-  background: color-mix(in srgb, var(--scrim) 80%, transparent);
-}
-
-.zoom-card {
-  position: relative;
-  display: flex;
-  gap: 1.25rem;
-  align-items: flex-start;
-  padding: 1rem;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.zoom-image {
-  flex: 0 1 360px;
-  min-width: 0;
-}
-
-.zoom-image img {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 80vh;
-  object-fit: contain;
-  border-radius: 4.5% / 3.2%;
-}
-
-.zoom-info {
-  position: relative;
-  flex: 1 1 300px;
-  min-width: 0;
-}
-
-.zoom-info h2 {
-  font-family: var(--mk-font-heading);
-  font-weight: 400;
-  padding-right: 2.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.zoom-close {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 2rem;
-  height: 2rem;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.zoom-card > .zoom-close {
-  top: 0.75rem;
-  right: 0.75rem;
-}
-
-.zoom-info dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.15rem 0.75rem;
-}
-
-.zoom-info dt {
-  color: var(--muted);
-}
-
-.zoom-text {
-  margin-top: 0.75rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius);
-  background: var(--card);
-}
-
-.zoom-text p + p {
-  margin-top: 0.35rem;
-}
-
-.flavor {
-  margin-top: 0.6rem;
-  font-style: italic;
-  color: var(--muted);
-}
-
-.gallery-link {
-  display: inline-block;
-  margin-top: 0.75rem;
-  font-weight: 600;
-}
-
-/* The gallery link shows only after the game ends. */
-body:not(:has(#game[data-over])) .gallery-link {
+/* The card views are peek.css of mklv-ui. The gallery link shows only
+   after the game ends. */
+body:not(:has(#game[data-over])) .mk-card-links {
   display: none;
-}
-
-@media (max-width: 720px) {
-  .zoom-card {
-    flex-direction: column;
-    align-items: stretch;
-    padding: 0.75rem;
-  }
-
-  .zoom-image {
-    flex-basis: auto;
-    align-self: center;
-    width: min(280px, 100%);
-  }
-}
-
-/* The hover peek on a desk: the zoom without its buttons. */
-.peek {
-  position: fixed;
-  z-index: 30;
-  width: min(620px, calc(100vw - 16px));
-  pointer-events: none;
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--scrim) 55%, transparent);
-  border-radius: var(--radius);
-}
-
-.peek .zoom-close,
-.peek .gallery-link {
-  display: none;
-}
-
-.peek .zoom-image {
-  flex-basis: 260px;
 }
 
 /* How to play, in the Help dialog of the frame */
@@ -587,24 +454,17 @@ body:not(:has(#game[data-over])) .gallery-link {
   }
 }
 
-.zoom-card > .zoom-close {
-  z-index: 1;
-}
-
-/* A long press on a card opens the zoom. The phone must not also open its
-   own menu to save the image, on the board or in the zoom. */
+/* A long press on a card opens its card view. The phone must not also open
+   its own menu to save the image. */
 .tile img,
-.row-card img,
-.zoom-image img,
-.peek img {
+.row-card img {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-user-drag: none;
 }
 
-.row-card,
-.zoom-image {
+.row-card {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;

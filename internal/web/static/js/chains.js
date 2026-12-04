@@ -1,4 +1,5 @@
-// Helpers for the Datastar expressions on the puzzle page, and the card zoom.
+// Helpers for the Datastar expressions on the puzzle page. The card views are
+// peek.js of mklv-ui.
 // The guesses live in localStorage under "chains:<puzzle id>". The server
 // checks each guess, so this file never knows the answer. ui.js of mklv-ui
 // does the header, the menu, the dialogs and the keys. The script loads with
@@ -32,10 +33,6 @@
     order.length === size &&
     new Set(order).size === size &&
     order.every((p) => Number.isInteger(p) && p >= 0 && p < size);
-
-  // A long press opens the zoom. The click that ends it must not select the
-  // card.
-  let suppressClick = false;
 
   const chains = {
     // state returns the page's starting signals.
@@ -82,10 +79,6 @@
 
     // toggle adds or removes a card from the selection, up to 4 cards.
     toggle(pick, pos) {
-      if (suppressClick) {
-        suppressClick = false;
-        return pick;
-      }
       if (pick.includes(pos)) {
         return pick.filter((p) => p !== pos);
       }
@@ -99,11 +92,6 @@
         [out[i], out[j]] = [out[j], out[i]];
       }
       return out;
-    },
-
-    zoom(pos) {
-      hidePeek();
-      document.getElementById("zoom-" + pos)?.showModal();
     },
 
     async share(button) {
@@ -129,119 +117,6 @@
   globalThis.mklvCalendar = Object.assign(globalThis.mklvCalendar || {}, {
     status: chains.status,
   });
-
-  // A card zoom closes on a click on its backdrop. ui.js closes it on its
-  // close button.
-  document.addEventListener("click", (e) => {
-    if (e.target instanceof HTMLDialogElement && e.target.classList.contains("zoom")) {
-      e.target.close();
-    }
-  });
-
-  // A dialog of the frame closes the card zoom and the peek.
-  document.addEventListener("mklv:open", () => {
-    hidePeek();
-    for (const d of document.querySelectorAll("dialog.zoom[open]")) {
-      d.close();
-    }
-  });
-
-  // A long press on a card opens its zoom.
-  let pressTimer = 0;
-  let pressStart = null;
-  const cancelPress = () => {
-    clearTimeout(pressTimer);
-    pressTimer = 0;
-  };
-  document.addEventListener("pointerdown", (e) => {
-    const tile = e.target.closest(".tile .pick");
-    if (!tile || e.pointerType === "mouse") {
-      return;
-    }
-    pressStart = { x: e.clientX, y: e.clientY };
-    cancelPress();
-    pressTimer = setTimeout(() => {
-      pressTimer = 0;
-      suppressClick = true;
-      chains.zoom(Number(tile.closest(".tile").dataset.pos));
-    }, 450);
-  });
-  document.addEventListener("pointermove", (e) => {
-    if (
-      pressTimer &&
-      pressStart &&
-      Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 10
-    ) {
-      cancelPress();
-    }
-  });
-  document.addEventListener("pointerup", cancelPress);
-  document.addEventListener("pointercancel", cancelPress);
-  document.addEventListener("contextmenu", (e) => {
-    if (e.target.closest(".tile, .row-card, .hist-card, .zoom-image")) {
-      e.preventDefault();
-    }
-  });
-  // A click after a long press that did not land on the card (the zoom opened
-  // over it) must not select a card later.
-  document.addEventListener("close", () => setTimeout(() => (suppressClick = false), 0), true);
-
-  // On a desk, a hover over a card shows a peek of its zoom.
-  const peek = document.createElement("div");
-  peek.id = "peek";
-  peek.className = "peek";
-  peek.hidden = true;
-  let hoverTimer = 0;
-  function hidePeek() {
-    clearTimeout(hoverTimer);
-    peek.hidden = true;
-  }
-  const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
-  document.addEventListener("pointerover", (e) => {
-    const tile = e.target.closest(".tile, .row-card, .hist-card");
-    if (!tile || !canHover() || e.pointerType !== "mouse") {
-      return;
-    }
-    clearTimeout(hoverTimer);
-    hoverTimer = setTimeout(() => showPeek(tile), 600);
-  });
-  document.addEventListener("pointerout", (e) => {
-    const tile = e.target.closest(".tile, .row-card, .hist-card");
-    if (tile && !tile.contains(e.relatedTarget)) {
-      hidePeek();
-    }
-  });
-  const showPeek = (hovered) => {
-    let tile = hovered;
-    // The card under the pointer can be a node that a guess patch replaced, so
-    // the peek finds the card again by its position.
-    const pos = tile.closest("[data-pos]")?.dataset.pos;
-    if (!tile.isConnected) {
-      tile = document.querySelector(`.tile[data-pos="${pos}"]`);
-    }
-    const card = document.querySelector(`#zoom-${pos} .zoom-card`);
-    if (!card || !tile) {
-      return;
-    }
-    if (!peek.isConnected) {
-      document.body.append(peek);
-    }
-    peek.replaceChildren(card.cloneNode(true));
-    peek.hidden = false;
-    const r = tile.getBoundingClientRect();
-    const w = peek.offsetWidth;
-    const h = peek.offsetHeight;
-    const left = r.right + 12 + w < innerWidth ? r.right + 12 : Math.max(8, r.left - 12 - w);
-    // The peek stays below the sticky header. ui.js keeps its height in
-    // --mk-top.
-    const head =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--mk-top")) || 0;
-    const min = head + 8;
-    const top = Math.min(Math.max(min, r.top), Math.max(min, innerHeight - h - 8));
-    peek.style.left = left + "px";
-    peek.style.top = top + "px";
-  };
-  addEventListener("scroll", hidePeek, { passive: true });
 
   // The day changes at local midnight. tz.js of mklv-ui writes the tz cookie
   // and gives the local day as YYYY-MM-DD.

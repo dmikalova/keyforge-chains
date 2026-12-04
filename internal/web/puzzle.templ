@@ -1,6 +1,10 @@
 package web
 
-import "github.com/dmikalova/keyforge-chains/internal/game"
+import (
+	"github.com/dmikalova/mklv-ui/peek"
+
+	"github.com/dmikalova/keyforge-chains/internal/game"
+)
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
 templ PuzzlePage(v PageView) {
@@ -109,7 +113,7 @@ templ historyList(h []GuessView) {
 				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != ""), templ.KV("late", gv.Late) }>
 					<span class="guess-cards">
 						for _, c := range gv.Cards {
-							<button type="button" class="hist-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } title={ c.Title } aria-label={ "Card details: " + c.Title }>
+							<button type="button" class="hist-card" data-pos={ itoa(c.Pos) } data-mk-peek={ peekRef(c.Pos) } data-mk-peek-open title={ c.Title } aria-label={ "Card details: " + c.Title }>
 								<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
 							</button>
 						}
@@ -127,7 +131,7 @@ templ row(r RowView) {
 		<ul class="row-cards">
 			for _, c := range r.Cards {
 				<li>
-					<button type="button" class="row-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title }>
+					<button type="button" class="row-card" data-pos={ itoa(c.Pos) } data-mk-peek={ peekRef(c.Pos) } data-mk-peek-open aria-label={ "Card details: " + c.Title }>
 						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
 					</button>
 				</li>
@@ -140,6 +144,7 @@ templ tile(c CardView, first bool) {
 	<div
 		class="tile"
 		data-pos={ itoa(c.Pos) }
+		data-mk-peek={ peekRef(c.Pos) }
 		data-class:selected={ pickedExpr(c.Pos) }
 		data-style:order={ orderExpr(c.Pos) }
 	>
@@ -151,7 +156,7 @@ templ tile(c CardView, first bool) {
 		>
 			<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" draggable="false" { tileImgAttrs(first)... }/>
 		</button>
-		<button type="button" class="info" data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title } title="Card details">i</button>
+		<button type="button" class="info" data-mk-peek-open aria-label={ "Card details: " + c.Title } title="Card details">i</button>
 	</div>
 }
 
@@ -188,41 +193,14 @@ templ result(g GameView) {
 	</div>
 }
 
-// zooms are the card details, one dialog for each card. chains.js opens
-// them on a long press, a hover or the i button.
+// zooms are the card views, one template for each card. peek.js of mklv-ui
+// shows one on a hover, and opens it in a dialog on a long press, the i
+// button or a click on a solved or a guessed card. The gallery link shows
+// only after the game ends (app.css).
 templ zooms(v PageView) {
 	<div id="zooms">
 		for _, c := range v.Cards {
-			<dialog id={ "zoom-" + itoa(c.Pos) } class="zoom" aria-label={ c.Title }>
-				<div class="zoom-card">
-					<button type="button" class="zoom-close" aria-label="Close" data-mk-close>
-						@closeIcon()
-					</button>
-					<figure class="zoom-image">
-						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
-					</figure>
-					<div class="zoom-info">
-						<h2>{ c.Title }</h2>
-						<dl>
-							for _, f := range c.Facts {
-								<dt>{ f.Label }</dt>
-								<dd>{ f.Value }</dd>
-							}
-						</dl>
-						if len(c.Paragraphs) > 0 {
-							<div class="zoom-text">
-								for _, p := range c.Paragraphs {
-									<p>{ p }</p>
-								}
-							</div>
-						}
-						if c.Flavor != "" {
-							<p class="flavor">{ c.Flavor }</p>
-						}
-						<a class="gallery-link" href={ templ.SafeURL(c.GalleryURL) } target="_blank" rel="noopener">Open in the card gallery ↗</a>
-					</div>
-				</div>
-			</dialog>
+			@peek.Template(peekID(c.Pos), cardPeek(c))
 		}
 	</div>
 }

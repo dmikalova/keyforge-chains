@@ -59,7 +59,9 @@ at the screenshots in `tmp/ui`.
 - **Use theme roles for colors.** The tier colors are the only fixed colors.
   Check the page in dark and in light mode.
 - **Keep the page script small and deferred.** `chains.js` holds the game
-  helpers, the card zoom and the peek. `ui.js` of mklv-ui does the menu, the
+  helpers. The card views are mklv-ui `peek`: one `peek.Template` for each
+  card, and the hover peek and the dialog of `peek.js`. They hold card facts
+  only, never group data. `ui.js` of mklv-ui does the menu, the
   dialogs and the keys. `chains.js` sets `mklvCalendar.status`, so it comes
   before `calendar.js` in `Site.Scripts`.
 - **A future day stays hidden.** A day is playable when it has started

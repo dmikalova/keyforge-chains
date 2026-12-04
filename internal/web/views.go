@@ -8,6 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
+	kfui "github.com/dmikalova/keyforge-ui"
+	"github.com/dmikalova/mklv-ui/peek"
+
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/game"
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
@@ -412,7 +416,32 @@ func pickedExpr(pos int) string { return fmt.Sprintf("$pick.includes(%d)", pos) 
 
 func orderExpr(pos int) string { return fmt.Sprintf("$order.indexOf(%d)", pos) }
 
-func zoomExpr(pos int) string { return fmt.Sprintf("chains.zoom(%d)", pos) }
+// peekID is the element ID of the card view template of the card at pos.
+func peekID(pos int) string { return "peek-" + strconv.Itoa(pos) }
+
+// peekRef names the card view of the card at pos in data-mk-peek.
+func peekRef(pos int) string { return "#" + peekID(pos) }
+
+// cardPeek is the card view of a card: the image, the facts, the text, the
+// flavor text and the gallery link. The facts are the ones that the groups
+// use, so a player can look at them during the game.
+func cardPeek(c CardView) peek.View {
+	facts := make([]peek.Fact, len(c.Facts))
+	for i, f := range c.Facts {
+		facts[i] = peek.Fact{Label: f.Label, Value: f.Value}
+	}
+
+	return peek.View{
+		Title: c.Title,
+		Image: peek.Image{URL: c.ImageURL, Lazy: true},
+		Sections: []templ.Component{
+			peek.Facts(facts),
+			peek.Text(c.Paragraphs),
+			peek.Flavor(c.Flavor),
+			peek.Links([]peek.Link{{URL: c.GalleryURL, Label: kfui.GalleryLabel, NewTab: true}}),
+		},
+	}
+}
 
 func tierClass(color string) string { return "tier-" + color }
 

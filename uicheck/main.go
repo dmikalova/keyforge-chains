@@ -294,6 +294,10 @@ func (c *checker) win(day string) {
 		strings.Count(share, "\n") == 6, share)
 	c.expect("stats", c.count(".stats div") == 4, c.text(".stats"))
 	c.history(a)
+	// The card views keep working after the end: the solved rows and the
+	// guess history.
+	c.cardViews("#game .row .row-card", "on a solved row after the end")
+	c.cardViews(".history .hist-card", "in the history after the end")
 	c.noSideScroll("won")
 	c.shot("won")
 }
@@ -303,11 +307,11 @@ func (c *checker) zoom() {
 	c.jsClick("#game .row .row-card")
 	c.wait(400 * time.Millisecond)
 
-	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	open := c.eval(`String(!!document.querySelector('dialog.mk-peek-dialog[open]'))`)
 	c.expect("zoom opens", open == "true", open)
 
 	link := c.eval(
-		`(() => { const a = document.querySelector('dialog.zoom[open] .gallery-link'); ` +
+		`(() => { const a = document.querySelector('dialog.mk-peek-dialog[open] .mk-card-links a'); ` +
 			`return a && getComputedStyle(a).display !== 'none' ? a.href : 'hidden' })()`,
 	)
 	c.expect(
@@ -317,7 +321,7 @@ func (c *checker) zoom() {
 	)
 	c.noSideScroll("zoom")
 	c.shot("zoom")
-	c.jsClick("dialog.zoom[open] [data-mk-close]")
+	c.jsClick("dialog.mk-peek-dialog[open] [data-mk-close]")
 }
 
 // reload checks that the finished game comes back after a reload.
@@ -531,6 +535,8 @@ func (c *checker) peek(sel, when string) {
 		return
 	}
 
+	c.scrollTo(sel)
+
 	xy := c.eval(
 		`(() => { const r = document.querySelector(` + strconv.Quote(
 			sel,
@@ -548,12 +554,12 @@ func (c *checker) peek(sel, when string) {
 	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, x, y)))
 	c.wait(1200 * time.Millisecond)
 
-	shown := c.eval(`(() => { const p = document.getElementById('peek'); ` +
+	shown := c.eval(`(() => { const p = document.querySelector('.mk-peek'); ` +
 		`return p && !p.hidden ? p.querySelector('h2')?.innerText ?? 'empty' : 'hidden' })()`)
 	c.expect("hover shows a peek "+when, shown != "hidden" && shown != "empty", shown)
 	// The peek lives outside the zoom dialog. Its facts must still show as
 	// two columns, like the zoom.
-	grid := c.eval(`(() => { const d = document.querySelector('#peek dl'); ` +
+	grid := c.eval(`(() => { const d = document.querySelector('.mk-peek dl'); ` +
 		`return d ? getComputedStyle(d).display : 'none' })()`)
 	c.expect("the peek facts are a grid "+when, grid == "grid", grid)
 	// No screenshot: a screenshot fires the events that hide the peek.
@@ -561,7 +567,7 @@ func (c *checker) peek(sel, when string) {
 	c.must(chromedp.Run(c.ctx, input.DispatchMouseEvent(input.MouseMoved, 1, 1)))
 	c.wait(300 * time.Millisecond)
 
-	hidden := c.eval(`String(document.getElementById('peek')?.hidden)`)
+	hidden := c.eval(`String(document.querySelector('.mk-peek')?.hidden)`)
 	c.expect("the peek hides "+when, hidden == "true", hidden)
 }
 
@@ -574,6 +580,7 @@ func (c *checker) longPress(sel, when string) {
 	}
 
 	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(true).WithMaxTouchPoints(5)))
+	c.scrollTo(sel)
 
 	xy := c.eval(
 		`(() => { const r = document.querySelector(` + strconv.Quote(
@@ -597,7 +604,7 @@ func (c *checker) longPress(sel, when string) {
 	c.must(chromedp.Run(c.ctx, input.DispatchTouchEvent(input.TouchEnd, []*input.TouchPoint{})))
 	c.wait(400 * time.Millisecond)
 
-	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	open := c.eval(`String(!!document.querySelector('dialog.mk-peek-dialog[open]'))`)
 	c.expect("long press opens the zoom "+when, open == "true", open)
 
 	picked := c.count(".tile.selected")
@@ -607,7 +614,7 @@ func (c *checker) longPress(sel, when string) {
 	// Each card image must turn off the native image menu.
 	got := c.eval(`(() => {
 		const out = [];
-		for (const sel of ['.tile img', 'dialog.zoom[open] .zoom-image img']) {
+		for (const sel of [` + strconv.Quote(sel+" img") + `, 'dialog.mk-peek-dialog[open] .mk-card-image img']) {
 			const img = document.querySelector(sel);
 			if (!img) { out.push(sel + ' missing'); continue; }
 			const s = getComputedStyle(img);
@@ -622,7 +629,7 @@ func (c *checker) longPress(sel, when string) {
 	c.expect("no native image menu on a long press "+when, got == "ok", got)
 	c.shot("long-press-" + strings.ReplaceAll(when, " ", "-"))
 
-	c.jsClick("dialog.zoom[open] [data-mk-close]")
+	c.jsClick("dialog.mk-peek-dialog[open] [data-mk-close]")
 	c.must(chromedp.Run(c.ctx, emulation.SetTouchEmulationEnabled(false)))
 }
 
@@ -634,7 +641,7 @@ func (c *checker) cardViews(sel, when string) {
 	c.longPress(sel, when)
 
 	button := sel + " .info"
-	if strings.Contains(sel, "row-card") {
+	if strings.Contains(sel, "row-card") || strings.Contains(sel, "hist-card") {
 		button = sel
 	}
 
@@ -643,11 +650,11 @@ func (c *checker) cardViews(sel, when string) {
 	c.jsClick(button)
 	c.wait(300 * time.Millisecond)
 
-	open := c.eval(`String(!!document.querySelector('dialog.zoom[open]'))`)
+	open := c.eval(`String(!!document.querySelector('dialog.mk-peek-dialog[open]'))`)
 	c.expect("the i button opens the zoom "+when, open == "true", open)
 
 	if open == "true" {
-		c.jsClick("dialog.zoom[open] [data-mk-close]")
+		c.jsClick("dialog.mk-peek-dialog[open] [data-mk-close]")
 	}
 
 	after := c.count(".tile.selected")
@@ -744,4 +751,15 @@ func (c *checker) localToday() {
 	)
 
 	c.must(chromedp.Run(c.ctx, emulation.SetTimezoneOverride("")))
+}
+
+// scrollTo puts the first match of sel in the middle of the screen, so a
+// pointer event at its place reaches it.
+func (c *checker) scrollTo(sel string) {
+	c.eval(
+		`(() => { document.querySelector(` + strconv.Quote(
+			sel,
+		) + `)?.scrollIntoView({block: "center"}); return "" })()`,
+	)
+	c.wait(300 * time.Millisecond)
 }
