@@ -1,10 +1,11 @@
-// Package og renders the link-preview image of a puzzle: 3 cards of its
-// board, fanned, with the name, the number and the day. The look is the
-// Chains preview of keyforge-ui, drawn by the mklv-ui preview package.
+// Package og renders the link-preview image of a puzzle: the 16 cards of its
+// board in a 4×4 grid, with the name, the number, the day and "Find the 4
+// groups". The look is the Chains preview of keyforge-ui, drawn by the
+// mklv-ui preview package.
 //
-// The cards come from the board, but the pick does not look at the groups,
-// and the image never shows a label, so the image gives nothing away. The
-// pick depends only on the puzzle ID, so one URL always gives the same image.
+// The grid is the board as a player sees it, and the image never shows a
+// label, so the image gives nothing away. One URL always gives the same
+// image.
 package og
 
 import (
@@ -12,10 +13,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"hash/fnv"
 	"image"
 	"io"
-	"math/rand/v2"
 	"net/http"
 	"sync"
 	"time"
@@ -34,8 +33,11 @@ var (
 	Height = preview.OG.H
 )
 
-// Cards is how many cards the image shows.
-const Cards = 3
+// Cards is how many cards the image shows: the whole board.
+const Cards = puzzle.Size
+
+// gridColumns is the number of columns of the grid of cards.
+const gridColumns = 4
 
 // Limit is the largest JPEG, in bytes. An image with cards is about 100 KB.
 const Limit = 150 << 10
@@ -73,7 +75,7 @@ func New(fetch Fetcher, size int) (*Renderer, error) {
 	}
 
 	look := kfpreview.Looks[kfui.Chains]
-	look.Cards = nil
+	look.Cards, look.Draw = nil, nil
 
 	base, err := kfpreview.Spec(context.Background(), app, look, nil)
 	if err != nil {
@@ -109,22 +111,6 @@ func HTTPFetcher(client *http.Client) Fetcher {
 	}
 }
 
-// Pick returns the positions of the cards that the image shows. It depends
-// only on the puzzle ID, never on the groups.
-func Pick(id string) [Cards]int {
-	h := fnv.New64a()
-	_, _ = io.WriteString(h, id)
-	sum := h.Sum64()
-
-	perm := rand.New(rand.NewPCG(sum, sum^0x5bd1e995)).Perm(puzzle.Size)
-
-	var out [Cards]int
-
-	copy(out[:], perm[:Cards])
-
-	return out
-}
-
 // Image returns the JPEG of a puzzle. ok is false when a card image did not
 // load: the JPEG then has the text only, and the caller must not cache it
 // for long. A text-only image is not kept in the cache.
@@ -156,18 +142,17 @@ func (r *Renderer) cached(id string) []byte {
 	return r.cache.get(id)
 }
 
-// loadCards fetches and decodes the picked card images at once. ok is false
-// if any image failed.
+// loadCards fetches and decodes the card images of the board at once. ok is
+// false if any image failed.
 func (r *Renderer) loadCards(ctx context.Context, p *puzzle.Puzzle) ([]image.Image, bool) {
-	pick := Pick(p.ID)
 	out := make([]image.Image, Cards)
 	errs := make([]error, Cards)
 
 	var wg sync.WaitGroup
 
-	for i, pos := range pick {
+	for i := range Cards {
 		wg.Go(func() {
-			out[i], errs[i] = r.loadCard(ctx, p.Cards[pos].Image)
+			out[i], errs[i] = r.loadCard(ctx, p.Cards[i].Image)
 		})
 	}
 
@@ -193,16 +178,20 @@ func (r *Renderer) loadCard(ctx context.Context, path string) (image.Image, erro
 // never shows missing art.
 func (r *Renderer) render(p *puzzle.Puzzle, cards []image.Image) ([]byte, error) {
 	s := r.base
-	s.Subtitle = "Random puzzle"
+	s.Subtitle = "Random puzzle. Find the 4 groups."
 
 	if p.Daily() {
-		s.Subtitle = fmt.Sprintf("#%d · %s", p.Number(), p.Day.Format("Jan 2, 2006"))
+		s.Subtitle = fmt.Sprintf(
+			"#%d · %s. Find the 4 groups.",
+			p.Number(),
+			p.Day.Format("Jan 2, 2006"),
+		)
 	}
 
-	s.Cards = cards
+	s.Art = kfpreview.CardGrid(cards, gridColumns)
 	for _, c := range cards {
 		if c == nil {
-			s.Cards = nil
+			s.Art = nil
 
 			break
 		}

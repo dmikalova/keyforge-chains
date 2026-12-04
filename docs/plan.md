@@ -647,13 +647,13 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
 
 ## Link preview
 
-- `/og/d/YYYY-MM-DD.jpg` and `/og/p/<id>.jpg` render a 1200x630 JPEG: 3
-  cards of the board, fanned, with "Chains", the puzzle number, the day and
-  the 4 group colors. The look is the Chains preview of keyforge-ui
+- `/og/d/YYYY-MM-DD.jpg` and `/og/p/<id>.jpg` render a 1200x630 JPEG: the 16
+  cards of the board in a 4×4 grid, with "Chains", the puzzle number, the
+  day, "Find the 4 groups" and the 4 group colors. The look is the Chains preview of keyforge-ui
   (`kfpreview`), drawn by the mklv-ui `preview` package.
-- The 3 cards come from a hash of the puzzle ID, not from the groups. The
-  image never shows a label. So the image gives nothing away, and one URL
-  always gives the same image.
+- The grid is the board in the order that a player sees it. The image never
+  shows a label. So the image gives nothing away, and one URL always gives
+  the same image.
 - The page head points `og:image` and `twitter:image` at the image of its
   puzzle. `/` points at the dated path of today, so a cached image never goes
   stale.
@@ -661,7 +661,7 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
   (the mklv-ui default).
 - The colors are the default keyforge.cards theme. A crawler has no theme
   cookie.
-- The server fetches the 3 card images from the public bucket at the same
+- The server fetches the 16 card images from the public bucket at the same
   time, with a timeout of 10 seconds, and decodes the WebP with
   `golang.org/x/image/webp`.
 - An image with its cards is cached in memory (32 images, least recently

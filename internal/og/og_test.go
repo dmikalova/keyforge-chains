@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -46,35 +47,6 @@ func testPuzzle(id string) *puzzle.Puzzle {
 	}
 
 	return p
-}
-
-func TestPick(t *testing.T) {
-	a := Pick("2018-11-15")
-	if a != Pick("2018-11-15") {
-		t.Fatal("Pick is not the same for one ID")
-	}
-
-	seen := map[int]bool{}
-
-	for _, p := range a {
-		if p < 0 || p >= puzzle.Size || seen[p] {
-			t.Fatalf("Pick = %v", a)
-		}
-
-		seen[p] = true
-	}
-
-	differ := 0
-
-	for _, id := range []string{"2018-11-16", "2018-11-17", "abcdefgh", "zzzzzzzz"} {
-		if Pick(id) != a {
-			differ++
-		}
-	}
-
-	if differ < 3 {
-		t.Errorf("Pick gives the same cards for most IDs")
-	}
 }
 
 func TestImageRendersAndCaches(t *testing.T) {
@@ -165,10 +137,8 @@ func TestRenderLive(t *testing.T) {
 	}
 
 	p := testPuzzle("2026-11-30")
-	images := []string{"aemberskies/008.webp", "callofthearchons/001.webp", "massmutation/100.webp"}
-
-	for i, pos := range Pick(p.ID) {
-		p.Cards[pos].Image = images[i]
+	for i := range p.Cards {
+		p.Cards[i].Image = fmt.Sprintf("callofthearchons/%03d.webp", 1+i*7)
 	}
 
 	start := time.Now()
