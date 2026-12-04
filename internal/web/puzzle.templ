@@ -33,8 +33,8 @@ templ Game(g GameView) {
 		}
 		if len(g.Tiles) > 0 {
 			<div class="grid">
-				for _, c := range g.Tiles {
-					@tile(c)
+				for i, c := range g.Tiles {
+					@tile(c, i < firstRow)
 				}
 			</div>
 		}
@@ -137,7 +137,7 @@ templ row(r RowView) {
 	</div>
 }
 
-templ tile(c CardView) {
+templ tile(c CardView, first bool) {
 	<div
 		class="tile"
 		data-pos={ itoa(c.Pos) }
@@ -150,7 +150,7 @@ templ tile(c CardView) {
 			data-on:click={ pickExpr(c.Pos) }
 			data-attr:aria-pressed={ pickedExpr(c.Pos) }
 		>
-			<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" draggable="false"/>
+			<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" draggable="false" { tileImgAttrs(first)... }/>
 			<span class="cap">{ c.Title }</span>
 		</button>
 		<button type="button" class="info" data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title } title="Card details">i</button>

@@ -27,6 +27,12 @@ func frame(v PageView) layout.Page {
 		Feedback: templ.Attributes{"data-puzzle": v.ID},
 	}
 
+	// Today's page was made for the zone that the server knew. tz.js loads it
+	// again at once if the local day of the reader is another day.
+	if v.Path == "/" {
+		p.TZDay = v.Nav.Today.Format("2006-01-02")
+	}
+
 	return p
 }
 
@@ -44,4 +50,18 @@ func (v PageView) Description() string {
 	default:
 		return Description
 	}
+}
+
+// firstRow is the number of tiles in the first row of the grid.
+const firstRow = 4
+
+// tileImgAttrs returns the attributes of the image of a tile. The first row
+// is in the first screen, and the largest image of the page is there, so it
+// loads first.
+func tileImgAttrs(first bool) templ.Attributes {
+	if first {
+		return templ.Attributes{"fetchpriority": "high"}
+	}
+
+	return templ.Attributes{}
 }

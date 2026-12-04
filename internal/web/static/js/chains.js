@@ -249,12 +249,9 @@
   const localDay = (d = new Date()) => (tz ? tz.localDay(d) : d.toLocaleDateString("en-CA"));
 
   // The page for today was made for the zone that the server knew. When
-  // tz.js just wrote a new zone and the local day is another day, today's
-  // page loads again, one time each day. A page of a given day never reloads.
-  const served = document.getElementById("play")?.dataset.today;
-  if (tz?.changed && location.pathname === "/" && served && served !== localDay()) {
-    tz.reloadOnce("chains-tz-reload");
-  }
+  // tz.js just wrote a new zone and the local day is another day, tz.js
+  // loads today's page again (data-day, from layout.Page.TZDay). A page of a
+  // given day never reloads.
 
   // The next puzzle starts at local midnight. The result shows the time to
   // it, and today's page offers the new puzzle when the day changes.
