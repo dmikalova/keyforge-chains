@@ -55,13 +55,14 @@ func (v PageView) Description() string {
 // firstRow is the number of tiles in the first row of the grid.
 const firstRow = 4
 
-// tileImgAttrs returns the attributes of the image of a tile. The first row
-// is in the first screen, and the largest image of the page is there, so it
-// loads first.
+// tileImgAttrs returns the attributes of the image of a tile. All 16 card
+// images share the bandwidth on a slow phone. The first row gets a high
+// priority and the other rows a low one, so the first row, with the largest
+// image of the page, does not wait for the others.
 func tileImgAttrs(first bool) templ.Attributes {
 	if first {
 		return templ.Attributes{"fetchpriority": "high"}
 	}
 
-	return templ.Attributes{}
+	return templ.Attributes{"fetchpriority": "low"}
 }
