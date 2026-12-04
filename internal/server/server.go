@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/dmikalova/mklv-ui/httpx"
 	"github.com/dmikalova/mklv-ui/layout"
 	"github.com/dmikalova/mklv-ui/robots"
 	"github.com/dmikalova/mklv-ui/sitemap"
@@ -149,17 +150,8 @@ func (s *Server) Handler() http.Handler {
 	// Every other path gets the 404 page in the page shell.
 	mux.Handle("GET /", web.NotFoundHandler(s.feedback != nil))
 
-	return limit(compress.Wrap(securityHeaders(mux), compress.Default))
-}
-
-func securityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
-		h.Set("X-Frame-Options", "DENY")
-		next.ServeHTTP(w, r)
-	})
+	// The shared security headers with HSTS, and a 301 for a trailing slash.
+	return limit(compress.Wrap(httpx.Headers(httpx.TrimSlash(mux)), compress.Default))
 }
 
 func (s *Server) today(w http.ResponseWriter, r *http.Request) {

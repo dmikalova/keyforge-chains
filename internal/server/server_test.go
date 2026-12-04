@@ -164,6 +164,8 @@ func TestPages(t *testing.T) {
 		{"/no-such-page", http.StatusNotFound, "Page not found"},
 		// The Random link of the header is a GET to a random day.
 		{"/random", http.StatusOK, "Puzzle #"},
+		// A trailing slash goes to the path without it.
+		{"/d/2018-11-15/", http.StatusOK, "Puzzle #1"},
 	}
 
 	for _, tt := range tests {
@@ -171,6 +173,18 @@ func TestPages(t *testing.T) {
 		if code != tt.code || !strings.Contains(body, tt.want) {
 			t.Errorf("GET %s = %d, want %d with %q", tt.path, code, tt.code, tt.want)
 		}
+	}
+
+	resp, err := ts.Client().Get(ts.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_ = resp.Body.Close()
+
+	if resp.Header.Get("X-Frame-Options") != "DENY" ||
+		resp.Header.Get("X-Content-Type-Options") != "nosniff" {
+		t.Errorf("security headers = %v", resp.Header)
 	}
 
 	if _, ok := fs.puzzles["2026-11-30"]; !ok {
