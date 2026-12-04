@@ -131,7 +131,8 @@ The generator writes an exact label for each group, for example "Power 3",
   card. The zoom shows the large image, title, house, type, traits, power,
   armor, æmber, text, set, rarity and artist.
 - After the puzzle ends, each card links to its page in the card gallery.
-- Each card has its title as the image alt text and as a caption.
+- Each card has its title as the image alt text. The image shows the name, so
+  a tile has no caption.
 - At phone width (390px), the 16 cards are a 4x4 grid without a horizontal
   scroll.
 
