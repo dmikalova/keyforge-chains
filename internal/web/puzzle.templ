@@ -129,7 +129,6 @@ templ row(r RowView) {
 				<li>
 					<button type="button" class="row-card" data-pos={ itoa(c.Pos) } data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title }>
 						<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" loading="lazy" draggable="false"/>
-						<span class="cap">{ c.Title }</span>
 					</button>
 				</li>
 			}
@@ -151,7 +150,6 @@ templ tile(c CardView, first bool) {
 			data-attr:aria-pressed={ pickedExpr(c.Pos) }
 		>
 			<img src={ c.ImageURL } alt={ c.Title } width="300" height="420" draggable="false" { tileImgAttrs(first)... }/>
-			<span class="cap">{ c.Title }</span>
 		</button>
 		<button type="button" class="info" data-on:click={ zoomExpr(c.Pos) } aria-label={ "Card details: " + c.Title } title="Card details">i</button>
 	</div>

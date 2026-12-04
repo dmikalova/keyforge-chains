@@ -252,10 +252,13 @@ func (c *checker) win(day string) {
 	tiles := c.count(".grid .tile")
 	c.expect("page shows 16 cards", tiles == 16, strconv.Itoa(tiles))
 	c.expect("heading", strings.Contains(c.text("h1"), "Puzzle #"), c.text("h1"))
+	// The card image shows the name, so a tile has no caption. The alt text
+	// names the card for a screen reader.
+	c.expect("no captions", c.count(".tile .cap") == 0, strconv.Itoa(c.count(".tile .cap")))
 	c.expect(
-		"captions",
-		c.count(".tile .cap") == 16 && c.text(".tile .cap") != "",
-		c.text(".tile .cap"),
+		"alt text",
+		c.count(`.tile img[alt]:not([alt=""])`) == 16,
+		strconv.Itoa(c.count(`.tile img[alt]:not([alt=""])`)),
 	)
 	c.noSideScroll("start")
 	c.shot("start")
