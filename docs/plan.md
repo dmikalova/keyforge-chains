@@ -647,17 +647,17 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
 ## Link preview
 
 - `/og/d/YYYY-MM-DD.jpg` and `/og/p/<id>.jpg` render a 1200x630 JPEG: 3
-  cards of the board, fanned, with "KeyForge Chains", the puzzle number and
-  the day.
+  cards of the board, fanned, with "Chains", the puzzle number, the day and
+  the 4 group colors. The look is the Chains preview of keyforge-ui
+  (`kfpreview`), drawn by the mklv-ui `preview` package.
 - The 3 cards come from a hash of the puzzle ID, not from the groups. The
   image never shows a label. So the image gives nothing away, and one URL
   always gives the same image.
 - The page head points `og:image` and `twitter:image` at the image of its
   puzzle. `/` points at the dated path of today, so a cached image never goes
   stale.
-- The text uses the Go fonts (`golang.org/x/image/font/gofont`, BSD
-  license). TeutonFett is a WOFF file, and the Go font parser does not read
-  WOFF.
+- The title uses TeutonFett (a TTF in keyforge-ui), and the text uses Inter
+  (the mklv-ui default).
 - The colors are the default keyforge.cards theme. A crawler has no theme
   cookie.
 - The server fetches the 3 card images from the public bucket at the same
@@ -668,7 +668,7 @@ did. Run `CHAINS_DATASET=<file> CHAINS_FREQ=1000 CHAINS_COOLDOWN=1 go test
   immutable`.
 - If a card image does not load, the image has the text only. It is not
   cached and has `max-age=300`. If the puzzle does not load, the server sends
-  the keyforge.cards image with `max-age=300`. A preview never answers 500.
+  the Chains preview of keyforge-ui with `max-age=300`. A preview never answers 500.
 - A cold render takes about 0.2 to 0.3 seconds on a laptop, most of it the
   image fetch. Only crawlers pay it.
 
@@ -698,10 +698,7 @@ Done:
   `gallery.keyforge.cards/card/<id>`, which search engines can read.
 - A past day has its date in its title and description.
 
-Open:
-
-- Move the link preview images to the shared preview generator, when there
-  is one.
+- The link preview images use the shared preview generator.
 
 ## Later
 

@@ -7,9 +7,10 @@ import (
 	"strings"
 	"time"
 
+	kfui "github.com/dmikalova/keyforge-ui"
+
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 	"github.com/dmikalova/keyforge-chains/internal/store"
-	"github.com/dmikalova/keyforge-chains/internal/web"
 )
 
 const (
@@ -131,10 +132,10 @@ func (s *Server) serveOG(w http.ResponseWriter, r *http.Request, p *puzzle.Puzzl
 	_, _ = w.Write(b)
 }
 
-// ogFallback serves the keyforge.cards preview image. A preview never
+// ogFallback serves the Chains preview image of keyforge-ui. A preview never
 // answers 500.
 func (s *Server) ogFallback(w http.ResponseWriter, _ *http.Request) {
-	b, err := fs.ReadFile(web.Static, "img/og.jpg")
+	b, err := fs.ReadFile(kfui.Previews(), "previews/"+kfui.Chains+".jpg")
 	if err != nil {
 		http.Error(w, "no image", http.StatusServiceUnavailable)
 
