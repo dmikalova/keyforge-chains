@@ -361,6 +361,8 @@ var blocked = map[category.Family][]category.Family{
 	category.Type:          {category.HouseType, category.TypeKeyword},
 	category.Trait:         {category.HouseTrait},
 	category.Keyword:       {category.TypeKeyword},
+	category.Packet:        {category.Connected},
+	category.Connected:     {category.Packet},
 }
 
 // conflicts reports whether a family is blocked by a chosen family.
@@ -756,6 +758,8 @@ func label(c category.Category, titles []string) (string, bool) {
 		return `Starts with "` + c.Value + `"`, true
 	case category.Connected:
 		return c.Value, true
+	case category.Packet:
+		return "Menagerie packet: " + c.Value, true
 	case category.Character:
 		return c.Value + " is in the art", true
 	case category.PrintedIn:

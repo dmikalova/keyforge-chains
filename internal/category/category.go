@@ -107,6 +107,8 @@ const (
 	TypeKeyword      Family = "typekeyword"
 	HasFlavor        Family = "hasflavor"
 	FirstLetter      Family = "firstletter"
+	// Packet is a Menagerie packet: the cards of its rule model.
+	Packet Family = "packet"
 )
 
 // FamilyInfo is a family and its tier.
@@ -158,6 +160,7 @@ var Families = []FamilyInfo{
 	{Connected, VeryHard},
 	{Character, VeryHard},
 	{PrintedIn, VeryHard},
+	{Packet, VeryHard},
 }
 
 // TierOf returns the tier of a family.
@@ -279,6 +282,12 @@ func Build(ds *card.Dataset) *Catalog {
 		if g.skip {
 			noAnswer[key] = true
 		}
+	}
+
+	for _, g := range c.packetGroups(ds.Packets) {
+		key := string(Packet) + ":" + Fold(g.name)
+		members[key] = g.members
+		info[key] = fact{family: Packet, value: Fold(g.name), label: g.name}
 	}
 
 	keys := make([]string, 0, len(members))

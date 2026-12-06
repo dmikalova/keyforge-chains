@@ -83,6 +83,13 @@ To add a family, add it to `category.Families` and give it a case in
   Aeronauts", "The Z-Force kit"). Another group is
   `Cards that go together (<creature>)`. A group that only repeats a cycle title word is never an
   answer.
+- **Menagerie packets.** The cards of each packet rule model of the dataset
+  (`card.Packet`): the cards that count as evidence, and the member cards,
+  which come with the packet but add nothing to its score. A trait feature
+  names no card. A packet without a model, with a temporary name (Grey Monks,
+  Shards), or with fewer than 4 cards is no category. The label is
+  `Menagerie packet: <name>`. A packet group and a connected group are never
+  in one puzzle: many packets repeat a deck rule.
 - **Character in the art.** A Go map in `internal/category/words.go`. To add
   a character, add its name and 4 or more titles as printed. A test checks
   every title against the dataset.
@@ -144,7 +151,7 @@ keeps its own case: house, trait and set names from the dataset labels,
 artists, card titles, characters, keywords and rules terms. Examples:
 "Power 3", "Opie is in the art", `Starts with "S"`, "Logos creatures",
 "Printed in Vault Masters 2025", "Trait: AI". A title word label is
-`___ Blaster` when the word ends all 4 titles, `Dark ___` when it starts all
+`_** Blaster` when the word ends all 4 titles, `Dark **_` when it starts all
 4, and `Title has "Imp"` otherwise. Trait labels come from
 `labels.traits` in the dataset. `TestLabel` has a label of each family.
 
