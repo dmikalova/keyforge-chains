@@ -760,6 +760,8 @@ func label(c category.Category, titles []string) (string, bool) {
 		return c.Value, true
 	case category.Packet:
 		return "Menagerie packet: " + c.Value, true
+	case category.MutantHalf:
+		return "Mutants with " + article(c.Value) + " " + c.Value + " half", true
 	case category.Character:
 		return c.Value + " is in the art", true
 	case category.PrintedIn:
@@ -954,4 +956,13 @@ func (g *Generator) inOther(e int, cats [Groups]int, gi int) bool {
 	}
 
 	return false
+}
+
+// article returns "an" before a word that starts with a vowel, else "a".
+func article(word string) string {
+	if word != "" && strings.ContainsRune("AEIOUaeiou", rune(word[0])) {
+		return "an"
+	}
+
+	return "a"
 }

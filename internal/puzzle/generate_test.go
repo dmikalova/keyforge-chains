@@ -214,6 +214,8 @@ func TestLabel(t *testing.T) {
 		},
 		{cat(category.Connected, "The Sins"), nil, "The Sins"},
 		{cat(category.Packet, "Shadys"), nil, "Menagerie packet: Shadys"},
+		{cat(category.MutantHalf, "Logos"), nil, "Mutants with a Logos half"},
+		{cat(category.MutantHalf, "Untamed"), nil, "Mutants with an Untamed half"},
 		{cat(category.Character, "Opie"), nil, "Opie is in the art"},
 		{cat(category.PrintedIn, "Vault Masters 2025"), nil, "Printed in Vault Masters 2025"},
 		{category.Category{Family: "mechanic", Key: "mechanic:x"}, nil, "mechanic:x"},

@@ -22,7 +22,8 @@ the days that nobody opened yet.
 - **Medium:** trait, keyword, ability, power shape, Æmber bonus, Enhance
   icon, rules text, house and type, house and trait, type and keyword.
 - **Hard:** first set, rarity, anomaly, title has a number, a color, an
-  animal, a body part or a weapon, special card kind, rank or honorific.
+  animal, a body part or a weapon, special card kind, rank or honorific,
+  mutant half.
 - **Very hard:** artist, alliteration, Leetspeak name, idiom, pun, names
   another card, title names a house, flavor quote with a speaker, printed in
   7+ sets, reprinted anomaly, connected cards, character in the art, printed
@@ -90,6 +91,12 @@ To add a family, add it to `category.Families` and give it a case in
   Shards), or with fewer than 4 cards is no category. The label is
   `Menagerie packet: <name>`. A packet group and a connected group are never
   in one puzzle: many packets repeat a deck rule.
+- **Mutant half.** A More Mutation mutant title has 2 halves, and each half
+  stands for a house: Dæmo and Fiend are Dis, Dino and Saurus are Saurian,
+  Lyco and Beast are Untamed, Sacro and Knight are Sanctum, Techno and Bot
+  are Logos, Umbra and Thief are Shadows, Xeno and Alien are Star Alliance.
+  "Dino-Bot" is in "Mutants with a Saurian half" and "Mutants with a Logos
+  half". Each house has about 11 mutants.
 - **Character in the art.** A Go map in `internal/category/words.go`. To add
   a character, add its name and 4 or more titles as printed. A test checks
   every title against the dataset.

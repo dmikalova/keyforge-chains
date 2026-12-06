@@ -109,6 +109,9 @@ const (
 	FirstLetter      Family = "firstletter"
 	// Packet is a Menagerie packet: the cards of its rule model.
 	Packet Family = "packet"
+	// MutantHalf is a house of one half of a mutant title: "Dino-Bot" has a
+	// Saurian half and a Logos half.
+	MutantHalf Family = "mutanthalf"
 )
 
 // FamilyInfo is a family and its tier.
@@ -147,6 +150,7 @@ var Families = []FamilyInfo{
 	{Weapon, Hard},
 	{Special, Hard},
 	{Rank, Hard},
+	{MutantHalf, Hard},
 	{Artist, VeryHard},
 	{Alliteration, VeryHard},
 	{Robot, VeryHard},
@@ -513,6 +517,10 @@ func (c *Catalog) cardFacts(cd *card.Card) []fact {
 
 	if cd.House != "" {
 		add(House, cd.House, c.label("houses", cd.House))
+	}
+
+	for _, h := range mutantHalves(cd.Title) {
+		add(MutantHalf, h, c.label("houses", h))
 	}
 
 	if cd.Type != "" {
