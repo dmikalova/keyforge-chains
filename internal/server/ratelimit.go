@@ -21,14 +21,16 @@ var limits = ratelimit.Config()
 // favicon and the link preview images under /og/.
 func limit(h http.Handler) http.Handler { return ratelimit.Wrap(h) }
 
-// Feedback returns the handler of the feedback form. It posts each message
-// to the Discord webhook, with the puzzle on the page. An empty webhook
-// turns the form off.
+// Feedback returns the handler of the feedback form. On Cloud Run it sends
+// each message to the admin inbox, with the Discord webhook as the fallback
+// (feedback.NewSender). Elsewhere it posts to the Discord webhook, and an
+// empty webhook turns the form off. The message
+// has the puzzle on the page.
 func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
 	return feedback.New(feedback.Config{
 		Site:     "chains.keyforge.cards",
 		Identify: signedIn(),
-		Sender:   feedback.NewDiscord(webhook),
+		Sender:   feedback.NewSender(webhook),
 		Describe: describePuzzle(time.Now),
 		Logger:   log,
 	})
