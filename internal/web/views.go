@@ -3,13 +3,10 @@ package web
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
-	"github.com/a-h/templ"
-	"github.com/dmikalova/mklv-ui/peek"
+	"github.com/dmikalova/keyforge-ui/cardview"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/game"
@@ -22,94 +19,57 @@ import (
 // Run host must not get into a link.
 const SiteURL = "https://chains.keyforge.cards"
 
-// GalleryBase is the card gallery. A card's page is GalleryBase + "/card/<id>".
-// The gallery robots.txt keeps search engines off "/?card=", so the links
-// use the card page.
-const GalleryBase = "https://gallery.keyforge.cards"
-
-// GalleryLabel is the text of the gallery link in the card view. The link is
-// a section of its own, not the title, because the page hides it until the
-// game ends (app.css).
-const GalleryLabel = "Open in the card gallery"
-
 // CardView is one card of a puzzle as the page shows it.
 type CardView struct {
 	Pos int
 	puzzle.Card
-	ImageURL   string
-	GalleryURL string
-	Facts      []Fact
-	// Paragraphs are the lines of the card text.
-	Paragraphs []string
-}
-
-// Fact is one row of the card zoom.
-type Fact struct {
-	Label string
-	Value string
+	ImageURL string
+	// Peek is the standard card view of the card (cardview.Standard).
+	Peek cardview.Card
 }
 
 // NewCardView returns the view of the card at position pos.
 func NewCardView(pos int, c puzzle.Card) CardView {
-	v := CardView{
-		Pos:        pos,
-		Card:       c,
-		ImageURL:   catalog.ImageURL(c.Image),
-		GalleryURL: GalleryBase + "/card/" + url.PathEscape(c.ID),
+	v := CardView{Pos: pos, Card: c, ImageURL: catalog.ImageURL(c.Image)}
+
+	b := cardview.Basic{
+		ID:     c.ID,
+		Title:  c.Title,
+		Image:  v.ImageURL,
+		House:  c.HouseName,
+		Type:   c.TypeName,
+		Rarity: c.Rarity,
+		Traits: c.Traits,
+		Power:  c.Power,
+		Armor:  strconv.Itoa(c.Armor),
+		Aember: strconv.Itoa(c.Aember),
+		Text:   c.Text,
+		Flavor: c.Flavor,
+		Artist: c.Artist,
 	}
-
-	add := func(label, value string) {
-		if value != "" {
-			v.Facts = append(v.Facts, Fact{label, value})
-		}
-	}
-
-	add("House", c.HouseName)
-	add("Type", c.TypeName)
-	add("Traits", traitList(c.Traits))
-	add("Power", c.Power)
-
-	if c.Armor > 0 {
-		add("Armor", strconv.Itoa(c.Armor))
-	}
-
-	if c.Aember > 0 {
-		add("Æmber", strconv.Itoa(c.Aember))
-	}
-
-	set := c.SetName
-	if c.Number != "" {
-		set += " #" + c.Number
-	}
-
-	add("Set", set)
-	add("First set", c.FirstSetName)
-	add("Rarity", c.Rarity)
 
 	if c.Anomaly {
-		add("Frame", "Anomaly")
+		b.Rarity = "Anomaly"
 	}
 
-	add("Artist", c.Artist)
-
-	for p := range strings.SplitSeq(c.Text, "\n") {
-		if p = strings.TrimSpace(p); p != "" {
-			v.Paragraphs = append(v.Paragraphs, p)
+	// The set and the first set are categories of the puzzle. The
+	// standard view has no set list, so they are notes.
+	if c.SetName != "" {
+		set := c.SetName
+		if c.Number != "" {
+			set += " #" + c.Number
 		}
+
+		b.Notes = append(b.Notes, "Printed in "+set)
 	}
+
+	if c.FirstSetName != "" && c.FirstSetName != c.SetName {
+		b.Notes = append(b.Notes, "First printed in "+c.FirstSetName)
+	}
+
+	v.Peek = b.Card()
 
 	return v
-}
-
-func traitList(traits []string) string {
-	out := make([]string, len(traits))
-	for i, t := range traits {
-		if t != "" {
-			out[i] = strings.ToUpper(t[:1]) + t[1:]
-		}
-	}
-
-	return strings.Join(out, " • ")
 }
 
 // PageView is everything the puzzle page shows.
@@ -425,27 +385,6 @@ func peekID(pos int) string { return "peek-" + strconv.Itoa(pos) }
 
 // peekRef names the card view of the card at pos in data-mk-peek.
 func peekRef(pos int) string { return "#" + peekID(pos) }
-
-// cardPeek is the card view of a card: the image, the facts, the text, the
-// flavor text and the gallery link. The facts are the ones that the groups
-// use, so a player can look at them during the game.
-func cardPeek(c CardView) peek.View {
-	facts := make([]peek.Fact, len(c.Facts))
-	for i, f := range c.Facts {
-		facts[i] = peek.Fact{Label: f.Label, Value: f.Value}
-	}
-
-	return peek.View{
-		Title: c.Title,
-		Image: peek.Image{URL: c.ImageURL, Lazy: true},
-		Sections: []templ.Component{
-			peek.Facts(facts),
-			peek.Text(c.Paragraphs),
-			peek.Flavor(c.Flavor),
-			peek.Links([]peek.Link{{URL: c.GalleryURL, Label: GalleryLabel, NewTab: true}}),
-		},
-	}
-}
 
 func tierClass(color string) string { return "tier-" + color }
 

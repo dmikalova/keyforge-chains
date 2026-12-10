@@ -311,8 +311,8 @@ func (c *checker) zoom() {
 	c.expect("zoom opens", open == "true", open)
 
 	link := c.eval(
-		`(() => { const a = document.querySelector('dialog.mk-peek-dialog[open] .mk-card-links a'); ` +
-			`return a && getComputedStyle(a).display !== 'none' ? a.href : 'hidden' })()`,
+		`(() => { const a = document.querySelector('dialog.mk-peek-dialog[open] .mk-card-title a'); ` +
+			`return a && getComputedStyle(a).pointerEvents !== 'none' ? a.href : 'hidden' })()`,
 	)
 	c.expect(
 		"gallery link after the end",

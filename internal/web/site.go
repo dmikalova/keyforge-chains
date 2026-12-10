@@ -53,7 +53,7 @@ var Site = func() *layout.Site {
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next day"},
 		},
-		Styles: []string{assets.PeekCSS, "css/app.css"},
+		Styles: []string{assets.PeekCSS, kfui.CardViewCSS, "css/app.css"},
 		// chains.js sets the status hook of the calendar, so it comes first.
 		Scripts:  []string{assets.Peek, "js/chains.js", assets.Calendar},
 		Datastar: true,

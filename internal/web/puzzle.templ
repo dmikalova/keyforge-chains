@@ -1,7 +1,7 @@
 package web
 
 import (
-	"github.com/dmikalova/mklv-ui/peek"
+	"github.com/dmikalova/keyforge-ui/cardview"
 
 	"github.com/dmikalova/keyforge-chains/internal/game"
 )
@@ -195,12 +195,12 @@ templ result(g GameView) {
 
 // zooms are the card views, one template for each card. peek.js of mklv-ui
 // shows one on a hover, and opens it in a dialog on a long press, the i
-// button or a click on a solved or a guessed card. The gallery link shows
-// only after the game ends (app.css).
+// button or a click on a solved or a guessed card. The title links to the
+// gallery only after the game ends (app.css).
 templ zooms(v PageView) {
 	<div id="zooms">
 		for _, c := range v.Cards {
-			@peek.Template(peekID(c.Pos), cardPeek(c))
+			@c.Peek.Template(peekID(c.Pos), cardview.Standard())
 		}
 	</div>
 }

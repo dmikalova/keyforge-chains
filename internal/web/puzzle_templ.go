@@ -10,7 +10,7 @@ import (
 	"github.com/a-h/templ"
 	templruntime "github.com/a-h/templ/runtime"
 	"github.com/dmikalova/keyforge-chains/internal/game"
-	"github.com/dmikalova/mklv-ui/peek"
+	"github.com/dmikalova/keyforge-ui/cardview"
 )
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
@@ -1100,8 +1100,8 @@ func result(g GameView) templ.Component {
 
 // zooms are the card views, one template for each card. peek.js of mklv-ui
 // shows one on a hover, and opens it in a dialog on a long press, the i
-// button or a click on a solved or a guessed card. The gallery link shows
-// only after the game ends (app.css).
+// button or a click on a solved or a guessed card. The title links to the
+// gallery only after the game ends (app.css).
 func zooms(v PageView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1124,7 +1124,7 @@ func zooms(v PageView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		for _, c := range v.Cards {
-			templ_7745c5c3_Err = peek.Template(peekID(c.Pos), cardPeek(c)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = c.Peek.Template(peekID(c.Pos), cardview.Standard()).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

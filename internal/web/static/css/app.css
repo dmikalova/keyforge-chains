@@ -395,10 +395,12 @@ main {
   font-weight: 700;
 }
 
-/* The card views are peek.css of mklv-ui. The gallery link shows only
-   after the game ends. */
-body:not(:has(#game[data-over])) .mk-card-links {
-  display: none;
+/* The card views are the standard card view of keyforge-ui. The title
+   links to the gallery only after the game ends. */
+body:not(:has(#game[data-over])) .mk-card-title a {
+  pointer-events: none;
+  color: inherit;
+  text-decoration: none;
 }
 
 /* How to play, in the Help dialog of the frame */
