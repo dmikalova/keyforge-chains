@@ -1,6 +1,6 @@
 // Command uicheck plays the puzzle page in headless Chrome at a desk width
 // and a phone width. It checks what the Go tests do not reach: the page is
-// not blank, a full game plays to the end, a loss reveals the groups, the
+// not blank, a full game plays to the end, mistakes do not end a game, the
 // zoom opens, the progress comes back after a reload, and the phone layout
 // has no horizontal scroll. Run it with `mage ui:check`.
 //
@@ -114,7 +114,7 @@ func run(base, out, db, day string, w width) bool {
 	c.win(day)
 	c.zoom()
 	c.reload(day)
-	c.lose()
+	c.mistakes()
 	c.calendar(day, true)
 
 	return !c.failed
@@ -292,7 +292,7 @@ func (c *checker) win(day string) {
 	share := c.eval(`document.querySelector(".result [data-share]")?.dataset.share ?? ""`)
 	c.expect("share grid", strings.Contains(share, "KeyForge Chains #1 (2018-11-15)") &&
 		strings.Count(share, "\n") == 6, share)
-	c.expect("stats", c.count(".stats div") == 4, c.text(".stats"))
+	c.expect("stats", c.count(".stats div") == 3, c.text(".stats"))
 	c.history(a)
 	// The card views keep working after the end: the solved rows and the
 	// guess history.
@@ -337,8 +337,9 @@ func (c *checker) reload(day string) {
 	)
 }
 
-// lose makes a random puzzle and loses it with 4 mistakes.
-func (c *checker) lose() {
+// mistakes makes 4 mistakes on a day, repeats one, and finds every group:
+// there is no mistake limit.
+func (c *checker) mistakes() {
 	c.open("/")
 	c.expect("today renders", c.count(".grid .tile") == 16, strconv.Itoa(c.count(".grid .tile")))
 
@@ -349,73 +350,7 @@ func (c *checker) lose() {
 
 	a := c.answer(loseDay)
 
-	for i := range 4 {
-		var pos []int
-		for g := range 4 {
-			pos = append(pos, a.Groups[g].Cards[i])
-		}
-
-		c.guess(pos)
-	}
-
-	// After the 4th mistake the board stays, with a choice.
-	c.expect("the loss offers a choice", c.count(".lost-choice") == 1 && c.count(".result") == 0,
-		c.text(".lost-choice"))
-	c.expect("no board end before the reveal", c.count("#game[data-over]") == 0, "")
-	c.shot("lost-choice")
-
-	c.jsClick(`.lost-choice button.primary`)
-	c.wait(1200 * time.Millisecond)
-	c.expect(
-		"keep guessing",
-		strings.Contains(c.text(".lost-choice"), "Still guessing"),
-		c.text(".lost-choice"),
-	)
-
-	// Find 2 groups after the loss, then show the answers.
-	for _, gi := range []int{2, 0} {
-		c.guess(a.Groups[gi].Cards)
-	}
-
-	c.expect(
-		"groups after the loss",
-		c.count("#game .row") == 2,
-		strconv.Itoa(c.count("#game .row")),
-	)
-	c.expect(
-		"the history marks the loss",
-		c.count(".history .after-loss-line") == 1 && c.count(".history li.late") == 2,
-		strconv.Itoa(c.count(".history li.late")),
-	)
-	c.noSideScroll("still guessing")
-	c.shot("still-guessing")
-
-	c.jsClick(`.lost-choice button:not(.primary)`)
-	c.wait(1200 * time.Millisecond)
-
-	c.expect("loss", c.text(".result h2") == "Next time!", c.text(".result h2"))
-	c.expect("the rest revealed", c.count("#game .row.revealed") == 2 && c.count("#game .row") == 4,
-		strconv.Itoa(c.count("#game .row.revealed")))
-	c.expect("board end after the reveal", c.count("#game[data-over]") == 1, "")
-	c.expect(
-		"the share grid marks the loss",
-		strings.Contains(c.text(".grid-share"), "kept going"),
-		c.text(".grid-share"),
-	)
-	c.noSideScroll("lost")
-	c.shot("lost")
-
-	c.solveAfterLoss()
-}
-
-// lateDay is the day that the check solves after the loss.
-const lateDay = "2018-11-17"
-
-// solveAfterLoss loses a day, keeps guessing and finds every group.
-func (c *checker) solveAfterLoss() {
-	c.open("/d/" + lateDay)
-
-	a := c.answer(lateDay)
+	var first []int
 
 	for i := range 4 {
 		var pos []int
@@ -423,18 +358,32 @@ func (c *checker) solveAfterLoss() {
 			pos = append(pos, a.Groups[g].Cards[i])
 		}
 
+		if i == 0 {
+			first = pos
+		}
+
 		c.guess(pos)
 	}
 
-	c.jsClick(`.lost-choice button.primary`)
-	c.wait(1200 * time.Millisecond)
+	c.expect("4 mistakes do not end the game", c.count(".result") == 0 &&
+		c.count("#game[data-over]") == 0 && c.count(".grid .tile") == 16, c.text("#game .status"))
+	c.expect("the mistake count", strings.Contains(c.text(".mistakes"), "4"), c.text(".mistakes"))
+
+	c.guess(first)
+	c.expect(
+		"a repeat says so",
+		strings.HasPrefix(c.text(".toast"), "Already guessed"),
+		c.text(".toast"),
+	)
+	c.noSideScroll("mistakes")
+	c.shot("mistakes")
 
 	for gi := range a.Groups {
 		c.guess(a.Groups[gi].Cards)
 	}
 
 	h := c.text(".result h2")
-	c.expect("solved after the loss", h == "Solved after 4 mistakes", h)
+	c.expect("solved after 4 mistakes", h == "Solved!", h)
 	c.expect(
 		"board end after the last group",
 		c.count("#game[data-over]") == 1 && c.count("#game .row") == 4,
@@ -444,7 +393,7 @@ func (c *checker) solveAfterLoss() {
 	c.shot("solved-late")
 
 	// A reload shows the same end.
-	c.open("/d/" + lateDay)
+	c.open("/d/" + loseDay)
 	c.wait(800 * time.Millisecond)
 	c.expect("the late solve comes back", c.text(".result h2") == h, c.text(".result h2"))
 }
@@ -699,7 +648,7 @@ func (c *checker) history(a content) {
 	c.noSideScroll("history")
 }
 
-// loseDay is the day that the lose check plays. It is not the day of the win
+// loseDay is the day that the mistakes check plays. It is not the day of the win
 // check, so its progress starts fresh.
 const loseDay = "2018-11-16"
 

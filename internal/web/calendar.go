@@ -57,7 +57,6 @@ const RandomURL = "/random"
 // legend tells what the status colors of the calendar mean.
 var legend = []layout.Legend{
 	{Status: "won", Label: "Solved"},
-	{Status: "lost", Label: "Missed"},
 	{Status: "playing", Label: "In progress"},
 }
 

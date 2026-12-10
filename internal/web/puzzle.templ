@@ -1,10 +1,6 @@
 package web
 
-import (
-	"github.com/dmikalova/keyforge-ui/cardview"
-
-	"github.com/dmikalova/keyforge-chains/internal/game"
-)
+import "github.com/dmikalova/keyforge-ui/cardview"
 
 // PuzzlePage is a playable puzzle: a day's puzzle or a random puzzle.
 templ PuzzlePage(v PageView) {
@@ -13,7 +9,7 @@ templ PuzzlePage(v PageView) {
 			id="play"
 			data-today={ v.Nav.Today.Format("2006-01-02") }
 			data-signals={ stateExpr(v) }
-			data-effect="chains.save($puzzle, $guesses, $order, $status, $continued, $revealed)"
+			data-effect="chains.save($puzzle, $guesses, $order, $status)"
 			data-init="$guesses.length > 0 && @post('/guess')"
 		>
 			<h1 class="heading">
@@ -31,7 +27,7 @@ templ PuzzlePage(v PageView) {
 
 // Game is the play area. Each guess replaces it.
 templ Game(g GameView) {
-	<section id="game" class="game" data-over?={ g.Over } aria-live="polite">
+	<section id="game" class="game" data-over?={ g.Won } aria-live="polite">
 		for _, r := range g.Rows {
 			@row(r)
 		}
@@ -42,52 +38,21 @@ templ Game(g GameView) {
 				}
 			</div>
 		}
-		if g.Over {
+		if g.Won {
 			@result(g)
 		} else {
 			<div class="status">
 				<p id={ "toast-" + itoa(g.Seq) } class="toast" role="status">{ g.Toast }</p>
-				if g.Lost {
+				if g.Mistakes > 0 {
 					<p class="mistakes">Mistakes: { itoa(g.Mistakes) }</p>
-				} else {
-					<p class="mistakes">
-						<span>Mistakes left:</span>
-						for _, ok := range mistakeDots(g.MistakesLeft) {
-							<span class={ "dot", templ.KV("used", !ok) } aria-hidden="true"></span>
-						}
-						<span class="sr">{ itoa(g.MistakesLeft) }</span>
-					</p>
 				}
 			</div>
-			if g.Lost {
-				@lostChoice(g)
-			}
-			if !g.Waiting {
-				@controls()
-			}
+			@controls()
 		}
 		if len(g.History) > 0 {
 			@historyList(g.History)
 		}
 	</section>
-}
-
-// lostChoice is the choice after the 4th mistake, as in KeyFordle: keep
-// guessing, or see the answers. The game counts as a loss either way.
-templ lostChoice(g GameView) {
-	<div class="lost-choice" role="status">
-		if g.Continued {
-			<p>Still guessing. Your result counts as a miss.</p>
-		} else {
-			<p>Out of mistakes after { itoa(game.MaxMistakes) } tries.</p>
-		}
-		<div class="controls">
-			if !g.Continued {
-				<button type="button" class="primary" data-on:click="$continued = true; @post('/guess')">Continue?</button>
-			}
-			<button type="button" data-on:click="$revealed = true; $pick = []; @post('/guess')">Show answers</button>
-		</div>
-	</div>
 }
 
 // controls are the buttons under the board while the player can guess.
@@ -107,10 +72,7 @@ templ historyList(h []GuessView) {
 		<h2>Your guesses</h2>
 		<ol>
 			for _, gv := range h {
-				if gv.AfterLoss {
-					<li class="after-loss-line">Out of mistakes. Kept going:</li>
-				}
-				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != ""), templ.KV("late", gv.Late) }>
+				<li class={ "guess", gv.Result, templ.KV(tierClass(gv.Color), gv.Color != "") }>
 					<span class="guess-cards">
 						for _, c := range gv.Cards {
 							<button type="button" class="hist-card" data-pos={ itoa(c.Pos) } data-mk-peek={ peekRef(c.Pos) } data-mk-peek-open title={ c.Title } aria-label={ "Card details: " + c.Title }>
@@ -126,7 +88,7 @@ templ historyList(h []GuessView) {
 }
 
 templ row(r RowView) {
-	<div class={ "row", tierClass(r.Color), templ.KV("revealed", r.Revealed) }>
+	<div class={ "row", tierClass(r.Color) }>
 		<p class="row-label">{ r.Label }</p>
 		<ul class="row-cards">
 			for _, c := range r.Cards {
@@ -162,17 +124,10 @@ templ tile(c CardView, first bool) {
 
 templ result(g GameView) {
 	<div class="result">
-		if g.Won {
-			if g.MistakesLeft == 4 {
-				<h2>Perfect!</h2>
-			} else {
-				<h2>Solved!</h2>
-			}
-		} else if g.SolvedLate {
-			<h2>Solved after { itoa(g.Mistakes) } mistakes</h2>
-			<p class="late-note">It counts as a miss.</p>
+		if g.Mistakes == 0 {
+			<h2>Perfect!</h2>
 		} else {
-			<h2>Next time!</h2>
+			<h2>Solved!</h2>
 		}
 		<pre class="grid-share" aria-label="Your guesses">{ g.Grid }</pre>
 		<div class="controls">
@@ -182,8 +137,7 @@ templ result(g GameView) {
 		<p class="share-status" role="status"></p>
 		if g.Stats != nil && g.Stats.Plays > 0 {
 			<dl class="stats">
-				<div><dt>Players</dt><dd>{ itoa(g.Stats.Plays) }</dd></div>
-				<div><dt>Solve rate</dt><dd>{ g.Stats.SolveRate }</dd></div>
+				<div><dt>Players solved it</dt><dd>{ itoa(g.Stats.Plays) }</dd></div>
 				<div><dt>Average mistakes</dt><dd>{ g.Stats.Mistakes }</dd></div>
 				<div class="wide"><dt>Hardest group</dt><dd>{ g.Stats.Hardest }</dd></div>
 			</dl>

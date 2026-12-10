@@ -357,13 +357,10 @@ type guessSignals struct {
 	Guesses [][]int `json:"guesses"`
 	Pick    []int   `json:"pick"`
 	Order   []int   `json:"order"`
-	// Continued and Revealed are the choices of a player after the loss.
-	Continued bool `json:"continued"`
-	Revealed  bool `json:"revealed"`
 }
 
 // guess replays the player's guesses, applies the new one in pick, and
-// patches the game. When the new guess ends the game, it records the play.
+// patches the game. When the new guess wins the game, it records the play.
 func (s *Server) guess(w http.ResponseWriter, r *http.Request) {
 	var in guessSignals
 	if err := datastar.ReadSignals(r, &in); err != nil {
@@ -391,27 +388,20 @@ func (s *Server) guess(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	st := game.Replay(&p.Content, in.Guesses, in.Continued, in.Revealed)
+	st := game.Replay(&p.Content, in.Guesses)
 	st.Last = game.None
-	wasFinished := st.Finished()
+	wasWon := st.Won()
 
 	if len(in.Pick) > 0 {
 		st.Apply(&p.Content, in.Pick)
 	}
 
-	// The totals count a game one time, when the guess that wins or loses it
-	// comes. The guesses after a loss do not count. The page shows the totals
-	// only when the board is fully shown.
+	// The totals count a game one time, when the winning guess comes. The
+	// page shows the totals only after the win.
 	var stats *store.Stats
 
-	if !wasFinished && st.Finished() {
-		stats = s.totals(r.Context(), p, &st, true)
-	} else if st.Over() {
-		stats = s.totals(r.Context(), p, &st, false)
-	}
-
-	if !st.Over() {
-		stats = nil
+	if st.Won() {
+		stats = s.totals(r.Context(), p, &st, !wasWon)
 	}
 
 	var cards [puzzle.Size]web.CardView
@@ -427,7 +417,7 @@ func (s *Server) guess(w http.ResponseWriter, r *http.Request) {
 		signals["guesses"] = []game.Guess{}
 	}
 
-	if st.Last == game.Correct || st.Last == game.Invalid || st.Over() || st.Waiting() {
+	if st.Last == game.Correct || st.Last == game.Invalid || st.Won() {
 		signals["pick"] = []int{}
 	}
 
@@ -456,7 +446,7 @@ func (s *Server) totals(
 		t, err = s.store.Record(
 			ctx,
 			p.ID,
-			store.Play{Won: st.Won(), Mistakes: st.Mistakes, Solved: st.Solved},
+			store.Play{Mistakes: st.Mistakes, Solved: st.Solved},
 		)
 	} else {
 		t, err = s.store.Stats(ctx, p.ID)
@@ -475,8 +465,6 @@ func status(st *game.State) string {
 	switch {
 	case st.Won():
 		return "won"
-	case st.Lost():
-		return "lost"
 	case len(st.Guesses) > 0:
 		return "playing"
 	default:

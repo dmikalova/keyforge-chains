@@ -146,46 +146,38 @@ func (s *Store) CreateRandom(ctx context.Context, id, dataset string, c puzzle.C
 	return nil
 }
 
-// Stats are the totals of all players for one puzzle.
+// Stats are the totals of all players for one puzzle. A play is a solved
+// game: only a win ends a game.
 type Stats struct {
 	Plays    int
-	Solves   int
 	Mistakes int
-	// GroupSolves counts how often each group was solved.
-	GroupSolves [puzzle.Groups]int
 	// GroupOrder counts how often group g was solved as the n-th group.
 	GroupOrder [puzzle.Groups][puzzle.Groups]int
 }
 
-// Play is one finished game.
+// Play is one solved game.
 type Play struct {
-	Won      bool
 	Mistakes int
 	// Solved are the solved group indexes in solve order.
 	Solved []int
 }
 
-// Record adds a finished game to the totals of a puzzle and returns the new
+// Record adds a solved game to the totals of a puzzle and returns the new
 // totals.
 func (s *Store) Record(ctx context.Context, id string, p Play) (Stats, error) {
 	const upsert = `
 		INSERT INTO keyforge_chains.stats AS s
-			(puzzle_id, plays, solves, mistakes, group_solves, group_order)
-		VALUES ($1, 1, $2, $3, $4::integer[], $5::integer[])
+			(puzzle_id, plays, mistakes, group_order)
+		VALUES ($1, 1, $2, $3::integer[])
 		ON CONFLICT (puzzle_id) DO UPDATE SET
 			plays = s.plays + 1,
-			solves = s.solves + excluded.solves,
 			mistakes = s.mistakes + excluded.mistakes,
-			group_solves = ARRAY(
-				SELECT a + b FROM unnest(s.group_solves, excluded.group_solves)
-				WITH ORDINALITY AS t(a, b, i) ORDER BY i),
 			group_order = ARRAY(
 				SELECT a + b FROM unnest(s.group_order, excluded.group_order)
 				WITH ORDINALITY AS t(a, b, i) ORDER BY i),
 			updated_at = now()
-		RETURNING plays, solves, mistakes, group_solves, group_order`
+		RETURNING plays, mistakes, group_order`
 
-	solves := make([]int32, puzzle.Groups)
 	order := make([]int32, puzzle.Groups*puzzle.Groups)
 
 	for n, g := range p.Solved {
@@ -193,16 +185,10 @@ func (s *Store) Record(ctx context.Context, id string, p Play) (Stats, error) {
 			return Stats{}, fmt.Errorf("record puzzle %s: bad solved list %v", id, p.Solved)
 		}
 
-		solves[g] = 1
 		order[g*puzzle.Groups+n] = 1
 	}
 
-	won := 0
-	if p.Won {
-		won = 1
-	}
-
-	row := s.pool.QueryRow(ctx, upsert, id, won, p.Mistakes, solves, order)
+	row := s.pool.QueryRow(ctx, upsert, id, p.Mistakes, order)
 
 	st, err := scanStats(row)
 	if err != nil {
@@ -212,11 +198,11 @@ func (s *Store) Record(ctx context.Context, id string, p Play) (Stats, error) {
 	return st, nil
 }
 
-// Stats returns the totals of a puzzle. A puzzle that no one finished has
+// Stats returns the totals of a puzzle. A puzzle that no one solved has
 // zero totals.
 func (s *Store) Stats(ctx context.Context, id string) (Stats, error) {
 	const query = `
-		SELECT plays, solves, mistakes, group_solves, group_order
+		SELECT plays, mistakes, group_order
 		FROM keyforge_chains.stats WHERE puzzle_id = $1`
 
 	st, err := scanStats(s.pool.QueryRow(ctx, query, id))
@@ -233,21 +219,19 @@ func (s *Store) Stats(ctx context.Context, id string) (Stats, error) {
 
 func scanStats(row pgx.Row) (Stats, error) {
 	var (
-		st     Stats
-		solves []int32
-		order  []int32
+		st    Stats
+		order []int32
 	)
 
-	if err := row.Scan(&st.Plays, &st.Solves, &st.Mistakes, &solves, &order); err != nil {
+	if err := row.Scan(&st.Plays, &st.Mistakes, &order); err != nil {
 		return st, err
 	}
 
-	if len(solves) != puzzle.Groups || len(order) != puzzle.Groups*puzzle.Groups {
-		return st, fmt.Errorf("stats have %d group solves and %d orders", len(solves), len(order))
+	if len(order) != puzzle.Groups*puzzle.Groups {
+		return st, fmt.Errorf("stats have %d group orders", len(order))
 	}
 
 	for g := range puzzle.Groups {
-		st.GroupSolves[g] = int(solves[g])
 		for n := range puzzle.Groups {
 			st.GroupOrder[g][n] = int(order[g*puzzle.Groups+n])
 		}

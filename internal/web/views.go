@@ -165,11 +165,6 @@ type GuessView struct {
 	Tag string
 	// Color is the tier color of a right guess, or "".
 	Color string
-	// AfterLoss is true for the first guess after the 4th mistake. The
-	// history shows a line before it.
-	AfterLoss bool
-	// Late is true for every guess after the 4th mistake.
-	Late bool
 }
 
 // history returns the guess history of a state.
@@ -179,8 +174,6 @@ func history(p *puzzle.Puzzle, cards *[puzzle.Size]CardView, s *game.State) []Gu
 
 	for i, g := range s.Guesses {
 		gv := GuessView{Result: "wrong", Tag: "Wrong"}
-		gv.Late = s.LostAt > 0 && i >= s.LostAt
-		gv.AfterLoss = s.LostAt > 0 && i == s.LostAt
 
 		if i < len(s.Results) {
 			switch s.Results[i] {
@@ -202,12 +195,11 @@ func history(p *puzzle.Puzzle, cards *[puzzle.Size]CardView, s *game.State) []Gu
 	return out
 }
 
-// RowView is a solved or revealed group.
+// RowView is a solved group.
 type RowView struct {
-	Label    string
-	Color    string
-	Cards    []CardView
-	Revealed bool
+	Label string
+	Color string
+	Cards []CardView
 }
 
 // GameView is the game part of the page: the rows, the cards left and the
@@ -215,18 +207,12 @@ type RowView struct {
 type GameView struct {
 	Rows  []RowView
 	Tiles []CardView
-	// MistakesLeft counts down from game.MaxMistakes.
-	MistakesLeft int
-	Over, Won    bool
-	// Lost is true after the 4th mistake. Waiting is true while the player
-	// has not chosen to keep guessing or to see the answers; Continued is
-	// true when the player keeps guessing.
-	Lost, Waiting, Continued bool
-	// Mistakes counts every mistake, also the ones after the loss.
+	// Won is true when the player found every group. Only a win ends the
+	// game.
+	Won bool
+	// Mistakes counts the wrong guesses.
 	Mistakes int
-	// SolvedLate is true when the player found every group after the loss.
-	SolvedLate bool
-	Toast      string
+	Toast    string
 	// Seq changes with each guess, so a new toast replaces the old one.
 	Seq   int
 	Share string
@@ -247,20 +233,14 @@ func NewGameView(
 	st *store.Stats,
 ) GameView {
 	v := GameView{
-		MistakesLeft: max(game.MaxMistakes-s.Mistakes, 0),
-		Over:         s.Over(),
-		Won:          s.Won(),
-		Lost:         s.Lost(),
-		Waiting:      s.Waiting(),
-		Continued:    s.Lost() && s.Continued && !s.Over(),
-		Mistakes:     s.Mistakes,
-		SolvedLate:   s.Lost() && s.AllSolved(),
-		Seq:          len(s.Guesses),
+		Won:      s.Won(),
+		Mistakes: s.Mistakes,
+		Seq:      len(s.Guesses),
 	}
 
-	row := func(g int, revealed bool) RowView {
+	row := func(g int) RowView {
 		gr := p.Groups[g]
-		r := RowView{Label: gr.Label, Color: gr.Tier.Color(), Revealed: revealed}
+		r := RowView{Label: gr.Label, Color: gr.Tier.Color()}
 
 		for _, pos := range gr.Cards {
 			r.Cards = append(r.Cards, cards[pos])
@@ -272,16 +252,10 @@ func NewGameView(
 	v.History = history(p, cards, s)
 
 	for _, g := range s.Solved {
-		v.Rows = append(v.Rows, row(g, false))
+		v.Rows = append(v.Rows, row(g))
 	}
 
-	if v.Over {
-		for g := range puzzle.Groups {
-			if !s.IsSolved(g) {
-				v.Rows = append(v.Rows, row(g, true))
-			}
-		}
-
+	if v.Won {
 		v.Share = ShareText(p, s)
 		v.Grid = s.Grid(&p.Content)
 		if st != nil {
@@ -302,7 +276,10 @@ func NewGameView(
 	case game.Wrong:
 		v.Toast = "Not a group."
 	case game.Repeat:
-		v.Toast = "Already guessed!"
+		v.Toast = "Already guessed: not a group."
+		if s.RepeatOf == game.OneAway {
+			v.Toast = "Already guessed: one away…"
+		}
 	}
 
 	return v
@@ -323,10 +300,9 @@ func ShareText(p *puzzle.Puzzle, s *game.State) string {
 
 // StatsView is the totals of all players, after the game.
 type StatsView struct {
-	Plays     int
-	SolveRate string
-	Mistakes  string
-	Hardest   string
+	Plays    int
+	Mistakes string
+	Hardest  string
 }
 
 // NewStatsView summarizes the totals of a puzzle.
@@ -336,20 +312,21 @@ func NewStatsView(p *puzzle.Puzzle, st *store.Stats) StatsView {
 		return v
 	}
 
-	v.SolveRate = strconv.Itoa(st.Solves*100/st.Plays) + "%"
 	v.Mistakes = strconv.FormatFloat(float64(st.Mistakes)/float64(st.Plays), 'f', 1, 64)
 
-	// The hardest group is the one solved least often. A tie goes to the
-	// higher tier.
+	// The hardest group is the one that players solve last most often. A tie
+	// goes to the higher tier.
+	last := puzzle.Groups - 1
 	hardest := 0
+
 	for g := range puzzle.Groups {
-		if st.GroupSolves[g] <= st.GroupSolves[hardest] {
+		if st.GroupOrder[g][last] >= st.GroupOrder[hardest][last] {
 			hardest = g
 		}
 	}
 
-	solved := st.GroupSolves[hardest] * 100 / st.Plays
-	v.Hardest = fmt.Sprintf("%s (%d%% solved)", p.Groups[hardest].Label, solved)
+	share := st.GroupOrder[hardest][last] * 100 / st.Plays
+	v.Hardest = fmt.Sprintf("%s (solved last by %d%%)", p.Groups[hardest].Label, share)
 
 	return v
 }
@@ -389,15 +366,6 @@ func peekRef(pos int) string { return "#" + peekID(pos) }
 func tierClass(color string) string { return "tier-" + color }
 
 func itoa(n int) string { return strconv.Itoa(n) }
-
-func mistakeDots(left int) []bool {
-	dots := make([]bool, game.MaxMistakes)
-	for i := range dots {
-		dots[i] = i < left
-	}
-
-	return dots
-}
 
 // OGImageURL is the path of a puzzle's link-preview image, a JPEG. A day's
 // image has the day in its path, so today's image never goes stale.

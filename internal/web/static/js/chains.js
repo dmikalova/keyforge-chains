@@ -43,24 +43,19 @@
         guesses: s ? s.guesses : [],
         pick: [],
         order: s && validOrder(s.order) ? s.order : order,
-        status: s && s.status ? s.status : "",
-        // A game lost before players could keep going was saved without
-        // these choices. It showed the answers, so it opens revealed.
-        continued: s ? Boolean(s.continued) : false,
-        revealed: s ? (s.revealed ?? s.status === "lost") : false,
+        // A game saved as "lost" came before the limit went away. It goes
+        // on as a game in progress.
+        status: s && s.status === "won" ? "won" : s && s.guesses.length ? "playing" : "",
         _busy: false,
       };
     },
 
-    save(id, guesses, order, status, continued, revealed) {
+    save(id, guesses, order, status) {
       if (!guesses.length && !read(id)) {
         return;
       }
       try {
-        localStorage.setItem(
-          storageKey(id),
-          JSON.stringify({ guesses, order, status, continued, revealed }),
-        );
+        localStorage.setItem(storageKey(id), JSON.stringify({ guesses, order, status }));
       } catch {
         // Storage is full or blocked; the game still works for this visit.
       }
@@ -68,13 +63,17 @@
       globalThis.mklvCalendar?.refresh?.();
     },
 
-    // status is "won", "lost" or "playing" for a stored game, or "".
+    // status is "won" or "playing" for a stored game, or "". A game saved
+    // as "lost" came before the limit went away: it is in progress.
     status(id) {
       const s = read(id);
       if (!s) {
         return "";
       }
-      return s.status || (s.guesses.length ? "playing" : "");
+      if (s.status === "won") {
+        return "won";
+      }
+      return s.guesses.length ? "playing" : "";
     },
 
     // toggle adds or removes a card from the selection, up to 4 cards.

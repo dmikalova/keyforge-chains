@@ -41,7 +41,7 @@ func testPuzzle() *puzzle.Puzzle {
 
 func TestShareAndStats(t *testing.T) {
 	p := testPuzzle()
-	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 1, 2, 3}}, false, false)
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 1, 2, 3}})
 
 	if got := ShareText(
 		p,
@@ -50,15 +50,16 @@ func TestShareAndStats(t *testing.T) {
 		t.Errorf("ShareText = %q", got)
 	}
 
-	st := &store.Stats{Plays: 4, Solves: 3, Mistakes: 6, GroupSolves: [4]int{4, 3, 1, 1}}
+	st := &store.Stats{Plays: 4, Mistakes: 6}
+	st.GroupOrder[1][3], st.GroupOrder[2][3], st.GroupOrder[3][3] = 1, 2, 1
 	v := NewStatsView(p, st)
 
-	if v.SolveRate != "75%" || v.Mistakes != "1.5" || v.Hardest != "Group 3 (25% solved)" {
+	if v.Mistakes != "1.5" || v.Hardest != "Group 2 (solved last by 50%)" {
 		t.Errorf("stats = %+v", v)
 	}
 
-	if NewStatsView(p, &store.Stats{}).SolveRate != "" {
-		t.Error("no plays gave a solve rate")
+	if NewStatsView(p, &store.Stats{}).Hardest != "" {
+		t.Error("no plays gave a hardest group")
 	}
 }
 
@@ -158,7 +159,7 @@ func TestHistory(t *testing.T) {
 		cards[i] = NewCardView(i, c)
 	}
 
-	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {2, 1, 0, 3}}, false, false)
+	s := game.Replay(&p.Content, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {2, 1, 0, 3}})
 	v := NewGameView(p, &cards, &s, nil, nil)
 
 	want := []struct{ result, tag, color string }{

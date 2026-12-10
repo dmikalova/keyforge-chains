@@ -50,7 +50,7 @@ func TestApply(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := Replay(c, tt.guesses, false, false)
+			s := Replay(c, tt.guesses)
 			if s.Last != tt.last || len(s.Solved) != tt.solved || s.Mistakes != tt.mistakes {
 				t.Errorf("got last %d, solved %d, mistakes %d; want %d, %d, %d",
 					s.Last, len(s.Solved), s.Mistakes, tt.last, tt.solved, tt.mistakes)
@@ -59,15 +59,14 @@ func TestApply(t *testing.T) {
 	}
 }
 
-func TestWinAndLoss(t *testing.T) {
+func TestWin(t *testing.T) {
 	c := content()
 
 	win := Replay(
 		c,
 		[][]int{{12, 13, 14, 15}, {0, 1, 2, 4}, {0, 1, 2, 3}, {4, 5, 6, 7}, {8, 9, 10, 11}},
-		false, false,
 	)
-	if !win.Won() || !win.Over() || win.Lost() {
+	if !win.Won() {
 		t.Fatalf("not a win: %+v", win)
 	}
 
@@ -85,19 +84,11 @@ func TestWinAndLoss(t *testing.T) {
 		t.Errorf("Grid = %q", got)
 	}
 
-	lose := Replay(
-		c,
-		[][]int{{0, 4, 8, 12}, {1, 5, 9, 13}, {2, 6, 10, 14}, {3, 7, 11, 15}, {0, 1, 2, 3}},
-		false, false,
-	)
-	if !lose.Lost() || lose.Won() || lose.Last != Invalid || len(lose.Solved) != 0 {
-		t.Errorf("not a loss that ignores a late guess: %+v", lose)
-	}
 }
 
 func TestRemaining(t *testing.T) {
 	c := content()
-	s := Replay(c, [][]int{{0, 1, 2, 3}}, false, false)
+	s := Replay(c, [][]int{{0, 1, 2, 3}})
 
 	got := s.Remaining(c, []int{15, 4, 4, 0, 99, -1})
 	want := []int{15, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}
@@ -118,8 +109,6 @@ func TestResults(t *testing.T) {
 	s := Replay(
 		c,
 		[][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {0, 4, 8, 12}, {3, 2, 1, 0}, {0, 1, 2}},
-		false,
-		false,
 	)
 
 	want := []Result{OneAway, Wrong, Correct}
@@ -137,73 +126,45 @@ func TestResults(t *testing.T) {
 // fourMistakes are 4 wrong guesses, each with one card of each group.
 var fourMistakes = [][]int{{0, 4, 8, 12}, {1, 5, 9, 13}, {2, 6, 10, 14}, {3, 7, 11, 15}}
 
-func TestKeepGoingAfterTheLoss(t *testing.T) {
+func TestNoMistakeLimit(t *testing.T) {
 	c := content()
 
-	// The player chose to keep going: the guesses after the loss count.
+	// Mistakes do not end the game: the player goes on to the win.
 	guesses := append(
 		append([][]int{}, fourMistakes...),
-		[]int{
-			0,
-			1,
-			2,
-			3,
-		},
+		[]int{0, 1, 2, 3},
 		[]int{4, 5, 6, 8},
 		[]int{4, 5, 6, 7},
 		[]int{8, 9, 10, 11},
 		[]int{12, 13, 14, 15},
 	)
-	s := Replay(c, guesses, true, false)
+	s := Replay(c, guesses)
 
-	if !s.Lost() || s.Won() || !s.AllSolved() || !s.Over() || !s.Finished() {
-		t.Fatalf("not a loss that kept going to the end: %+v", s)
+	if !s.Won() || s.Mistakes != 5 || len(s.Guesses) != 9 {
+		t.Fatalf("not a win after 5 mistakes: %+v", s)
 	}
 
-	if s.Mistakes != 5 || s.LostAt != 4 || len(s.Guesses) != 9 {
-		t.Errorf("mistakes %d, lost at %d, guesses %d", s.Mistakes, s.LostAt, len(s.Guesses))
-	}
-
-	grid := s.Grid(c)
-	if !strings.Contains(grid, "🟨🟩🟦🟪\n"+AfterLossLine+"\n🟨🟨🟨🟨") {
+	if grid := s.Grid(c); strings.Count(grid, "\n") != 8 {
 		t.Errorf("Grid = %q", grid)
 	}
 
-	// A guess after the last group is not accepted.
+	// A guess after the win is not accepted.
 	s.Apply(c, []int{0, 4, 8, 12})
 	if s.Last != Invalid {
-		t.Errorf("a guess after the end = %d", s.Last)
+		t.Errorf("a guess after the win = %d", s.Last)
 	}
 }
 
-func TestChoiceAfterTheLoss(t *testing.T) {
+func TestRepeatRemembersTheResult(t *testing.T) {
 	c := content()
 
-	waiting := Replay(c, fourMistakes, false, false)
-	if !waiting.Waiting() || waiting.Over() || !waiting.Finished() {
-		t.Fatalf("not waiting for a choice: %+v", waiting)
+	s := Replay(c, [][]int{{0, 1, 2, 4}, {0, 4, 8, 12}, {4, 2, 1, 0}})
+	if s.Last != Repeat || s.RepeatOf != OneAway || s.Mistakes != 2 {
+		t.Errorf("a repeated one away = %+v", s)
 	}
 
-	waiting.Apply(c, []int{0, 1, 2, 3})
-	if waiting.Last != Invalid || len(waiting.Solved) != 0 {
-		t.Error("a guess was accepted before the player chose to keep going")
-	}
-
-	// A guess made while still guessing counts; a guess after the reveal
-	// does not.
-	shown := Replay(c, append(append([][]int{}, fourMistakes...), []int{0, 1, 2, 3}), true, true)
-	if !shown.Over() || shown.Waiting() || len(shown.Solved) != 1 {
-		t.Errorf("the reveal lost a guess made before it: %+v", shown)
-	}
-
-	shown.Apply(c, []int{4, 5, 6, 7})
-	if shown.Last != Invalid || len(shown.Solved) != 1 {
-		t.Errorf("a revealed board took a guess: %+v", shown)
-	}
-
-	// The choices count only after the loss.
-	early := Replay(c, [][]int{{0, 1, 2, 3}}, true, true)
-	if early.Over() || early.Lost() || len(early.Solved) != 1 {
-		t.Errorf("a reveal before the loss ended the game: %+v", early)
+	s.Apply(c, []int{12, 8, 4, 0})
+	if s.Last != Repeat || s.RepeatOf != Wrong || s.Mistakes != 2 {
+		t.Errorf("a repeated wrong guess = %+v", s)
 	}
 }

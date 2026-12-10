@@ -102,23 +102,22 @@ func TestRandomAndStats(t *testing.T) {
 	if _, err := s.Record(
 		ctx,
 		id,
-		store.Play{Won: true, Mistakes: 1, Solved: []int{2, 0, 1, 3}},
+		store.Play{Mistakes: 1, Solved: []int{2, 0, 1, 3}},
 	); err != nil {
 		t.Fatal(err)
 	}
 
-	st, err = s.Record(ctx, id, store.Play{Mistakes: 4, Solved: []int{2}})
+	st, err = s.Record(ctx, id, store.Play{Mistakes: 4, Solved: []int{2, 1, 3, 0}})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if st.Plays != 2 || st.Solves != 1 || st.Mistakes != 5 {
+	if st.Plays != 2 || st.Mistakes != 5 {
 		t.Errorf("totals = %+v", st)
 	}
 
-	if st.GroupSolves != [4]int{1, 1, 2, 1} || st.GroupOrder[2][0] != 2 ||
-		st.GroupOrder[0][1] != 1 {
-		t.Errorf("group totals = %v %v", st.GroupSolves, st.GroupOrder)
+	if st.GroupOrder[2][0] != 2 || st.GroupOrder[0][1] != 1 || st.GroupOrder[0][3] != 1 {
+		t.Errorf("group totals = %v", st.GroupOrder)
 	}
 
 	if _, err := s.Record(ctx, id, store.Play{Solved: []int{7}}); err == nil {

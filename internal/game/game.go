@@ -11,12 +11,9 @@ import (
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 )
 
-// MaxMistakes is how many wrong guesses end the game.
-const MaxMistakes = 4
-
-// MaxGuesses bounds the guesses that a request can send. A player who keeps
-// going after the loss can make more than 4 wrong guesses.
-const MaxGuesses = 64
+// MaxGuesses bounds the guesses that a request can send. A player can guess
+// as often as they want, but no real game comes near this.
+const MaxGuesses = 256
 
 // Result is what the last guess did.
 type Result int
@@ -30,9 +27,9 @@ const (
 	// OneAway is a wrong guess with 3 cards of one group.
 	OneAway
 	// Repeat is a wrong guess that the player made before. It costs no
-	// mistake.
+	// mistake. State.RepeatOf has the result of the first time.
 	Repeat
-	// Invalid is a guess that is not 4 free cards, or a guess after the end.
+	// Invalid is a guess that is not 4 free cards, or a guess after the win.
 	Invalid
 )
 
@@ -52,56 +49,26 @@ type State struct {
 	Mistakes int
 	// Last is the result of the last guess.
 	Last Result
-	// Continued is true when the player chose to keep guessing after the
-	// loss.
-	Continued bool
-	// Revealed is true when the player chose to see the answers.
-	Revealed bool
-	// LostAt is the number of guesses when the last mistake came, or 0.
-	LostAt int
+	// RepeatOf is the result of the first time of a repeated guess: Wrong
+	// or OneAway. It is set when Last is Repeat.
+	RepeatOf Result
 }
 
-// AllSolved reports whether the player found every group, before or after
-// the loss.
-func (s *State) AllSolved() bool { return len(s.Solved) == puzzle.Groups }
-
-// Lost reports whether the player made MaxMistakes mistakes. A win stops the
-// game, so a lost game had its last mistake before the last group.
-func (s *State) Lost() bool { return s.Mistakes >= MaxMistakes }
-
-// Won reports whether the player found every group before the loss.
-func (s *State) Won() bool { return s.AllSolved() && !s.Lost() }
-
-// Finished reports whether the result is known: a win or a loss. The totals
-// count a game when it is finished.
-func (s *State) Finished() bool { return s.Won() || s.Lost() }
-
-// Over reports whether the board is fully shown: a win, or a loss after the
-// player found the rest or chose to see the answers. Only then does the page
-// show the result and the gallery links.
-func (s *State) Over() bool {
-	return s.Won() || (s.Lost() && (s.AllSolved() || s.Revealed))
-}
-
-// Waiting reports whether the player lost and has not chosen yet to keep
-// guessing or to see the answers.
-func (s *State) Waiting() bool { return s.Lost() && !s.Over() && !s.Continued }
+// Won reports whether the player found every group. Only a win ends the
+// game: a player can guess as often as they want.
+func (s *State) Won() bool { return len(s.Solved) == puzzle.Groups }
 
 // IsSolved reports whether group g is solved.
 func (s *State) IsSolved(g int) bool { return slices.Contains(s.Solved, g) }
 
 // Replay applies the guesses in order. The result is the state after the
-// last guess. continued and revealed are the choices of the player; they
-// count only after the loss.
-func Replay(c *puzzle.Content, guesses [][]int, continued, revealed bool) State {
-	s := State{Continued: continued}
+// last guess.
+func Replay(c *puzzle.Content, guesses [][]int) State {
+	var s State
 
 	for _, g := range guesses {
 		s.Apply(c, g)
 	}
-
-	// The reveal comes after the guesses that the player made before it.
-	s.Revealed = revealed
 
 	return s
 }
@@ -109,14 +76,14 @@ func Replay(c *puzzle.Content, guesses [][]int, continued, revealed bool) State 
 // Apply applies one guess.
 func (s *State) Apply(c *puzzle.Content, cards []int) {
 	g, ok := s.normalize(c, cards)
-	if !ok || s.Over() || s.Waiting() {
+	if !ok || s.Won() {
 		s.Last = Invalid
 
 		return
 	}
 
-	if slices.Contains(s.Guesses, g) {
-		s.Last = Repeat
+	if i := slices.Index(s.Guesses, g); i >= 0 {
+		s.Last, s.RepeatOf = Repeat, s.Results[i]
 
 		return
 	}
@@ -146,10 +113,6 @@ func (s *State) Apply(c *puzzle.Content, cards []int) {
 
 	s.Results = append(s.Results, s.Last)
 	s.Mistakes++
-
-	if s.Mistakes == MaxMistakes {
-		s.LostAt = len(s.Guesses)
-	}
 }
 
 // normalize checks that a guess is 4 distinct free card positions and sorts
@@ -211,9 +174,6 @@ func (s *State) Remaining(c *puzzle.Content, order []int) []int {
 	return out
 }
 
-// AfterLossLine separates the guesses after the 4th mistake in the grid.
-const AfterLossLine = "(out of mistakes, kept going)"
-
 // tierSquares are the emoji of the tiers, as in Connections.
 var tierSquares = []string{"🟨", "🟩", "🟦", "🟪"}
 
@@ -223,12 +183,7 @@ func (s *State) Grid(c *puzzle.Content) string {
 	groupOf := c.GroupOf()
 	lines := make([]string, 0, len(s.Guesses))
 
-	for i, g := range s.Guesses {
-		// The guesses after the loss come after a line that says so.
-		if s.LostAt > 0 && i == s.LostAt {
-			lines = append(lines, AfterLossLine)
-		}
-
+	for _, g := range s.Guesses {
 		var b strings.Builder
 
 		for _, p := range g {

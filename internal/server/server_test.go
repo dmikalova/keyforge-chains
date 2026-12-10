@@ -82,12 +82,7 @@ func (f *fakeStore) Record(_ context.Context, id string, p store.Play) (store.St
 	st.Plays++
 	st.Mistakes += p.Mistakes
 
-	if p.Won {
-		st.Solves++
-	}
-
 	for n, g := range p.Solved {
-		st.GroupSolves[g]++
 		st.GroupOrder[g][n]++
 	}
 
@@ -354,7 +349,7 @@ func TestGuessPlaysAGame(t *testing.T) {
 		t.Errorf("records = %d after a restore, want 1", fs.records)
 	}
 
-	if st := fs.stats[p.ID]; st.Plays != 1 || st.Solves != 1 || st.Mistakes != 1 {
+	if st := fs.stats[p.ID]; st.Plays != 1 || st.Mistakes != 1 {
 		t.Errorf("stats = %+v", st)
 	}
 }
@@ -399,10 +394,9 @@ type emptySource struct{}
 
 func (emptySource) Current() *catalog.Snapshot { return nil }
 
-// TestKeepGoingAfterTheLoss loses a game, keeps guessing to the end, and
-// checks that the totals count one loss and that the board is shown only at
-// the end.
-func TestKeepGoingAfterTheLoss(t *testing.T) {
+// TestNoMistakeLimit makes 4 mistakes, repeats a one away guess, then finds
+// every group. Only the win counts in the totals.
+func TestNoMistakeLimit(t *testing.T) {
 	ts, fs := newTestServer(t)
 	get(t, ts, "/d/2018-11-15")
 	p := fs.puzzles["2018-11-15"]
@@ -419,85 +413,46 @@ func TestKeepGoingAfterTheLoss(t *testing.T) {
 		guesses = append(guesses, g)
 	}
 
-	_, body := post(
-		t,
-		ts,
-		map[string]any{"puzzle": p.ID, "guesses": guesses[:3], "pick": guesses[3]},
-	)
-	if !strings.Contains(body, "Continue?") || strings.Contains(body, "data-over") ||
-		!strings.Contains(body, `"status":"lost"`) {
-		t.Fatalf("the loss does not offer a choice: %s", body)
+	g0, g1 := p.Groups[0].Cards, p.Groups[1].Cards
+	oneAway := []int{g0[0], g0[1], g0[2], g1[0]}
+	guesses = append(guesses, oneAway)
+
+	_, body := post(t, ts, map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": oneAway})
+	if !strings.Contains(body, "Already guessed: one away…") ||
+		strings.Contains(body, "data-over") ||
+		!strings.Contains(body, `"status":"playing"`) {
+		t.Fatalf("a repeated one away after 5 mistakes: %s", body)
 	}
 
-	if strings.Contains(body, p.Groups[0].Label) {
-		t.Error("the loss shows a group label before the reveal")
-	}
-
-	if fs.records != 1 || fs.stats[p.ID].Solves != 0 {
-		t.Fatalf("records = %d, stats %+v", fs.records, fs.stats[p.ID])
-	}
-
-	// Without the choice, a guess is not taken.
-	_, body = post(
-		t,
-		ts,
-		map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": p.Groups[0].Cards[:]},
-	)
-	if strings.Contains(body, ">"+html.EscapeString(p.Groups[0].Label)+"<") {
-		t.Error("a guess was taken before the player chose to keep going")
-	}
-
-	// Keep going and find every group.
-	for gi, g := range p.Groups {
-		_, body = post(t, ts, map[string]any{
-			"puzzle": p.ID, "guesses": guesses, "pick": g.Cards[:], "continued": true,
-		})
-
-		guesses = append(guesses, g.Cards[:])
-
-		if gi < 3 &&
-			(strings.Contains(body, "data-over") || !strings.Contains(body, "Still guessing")) {
-			t.Fatalf("group %d: the board ended early: %s", gi, body)
-		}
-	}
-
-	if !strings.Contains(body, "data-over") || !strings.Contains(body, "Solved after 4 mistakes") {
-		t.Errorf("the end after the loss: %s", body)
-	}
-
-	if fs.records != 1 || fs.stats[p.ID].Solves != 0 {
-		t.Errorf("the late solve changed the totals: records %d, %+v", fs.records, fs.stats[p.ID])
-	}
-}
-
-func TestShowAnswersAfterTheLoss(t *testing.T) {
-	ts, fs := newTestServer(t)
-	get(t, ts, "/d/2018-11-15")
-	p := fs.puzzles["2018-11-15"]
-
-	var guesses [][]int
-
-	for i := range 4 {
-		var g []int
-		for _, gr := range p.Groups {
-			g = append(g, gr.Cards[i])
-		}
-
-		guesses = append(guesses, g)
-	}
-
-	_, body := post(t, ts, map[string]any{"puzzle": p.ID, "guesses": guesses, "revealed": true})
-	if !strings.Contains(body, "data-over") || !strings.Contains(body, "Next time!") {
-		t.Errorf("Show answers did not end the board: %s", body)
-	}
-
-	for _, g := range p.Groups {
-		if !strings.Contains(body, html.EscapeString(g.Label)) {
-			t.Errorf("the reveal does not show %q", g.Label)
+	for _, gone := range []string{"Continue?", "Show answers", "Out of mistakes", "Next time!"} {
+		if strings.Contains(body, gone) {
+			t.Errorf("the game shows %q", gone)
 		}
 	}
 
 	if fs.records != 0 {
-		t.Errorf("a restore with the reveal recorded %d plays", fs.records)
+		t.Fatalf("mistakes recorded %d plays", fs.records)
+	}
+
+	for gi, g := range p.Groups {
+		_, body = post(
+			t,
+			ts,
+			map[string]any{"puzzle": p.ID, "guesses": guesses, "pick": g.Cards[:]},
+		)
+		guesses = append(guesses, g.Cards[:])
+
+		if gi < 3 && strings.Contains(body, "data-over") {
+			t.Fatalf("group %d: the board ended early: %s", gi, body)
+		}
+	}
+
+	if !strings.Contains(body, "data-over") || !strings.Contains(body, "Solved!") ||
+		!strings.Contains(body, "<dd>5.0</dd>") {
+		t.Errorf("the win after 5 mistakes: %s", body)
+	}
+
+	if st := fs.stats[p.ID]; fs.records != 1 || st.Plays != 1 || st.Mistakes != 5 {
+		t.Errorf("records %d, stats %+v", fs.records, st)
 	}
 }
