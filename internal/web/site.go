@@ -88,9 +88,6 @@ func WithFeedback(on bool) *layout.Site {
 	return &s
 }
 
-// Asset returns the versioned URL of a static file.
-func Asset(name string) string { return Site.Files.Asset(name) }
-
 // StaticHandler serves the static files under /static/, with the mklv-ui
 // assets and the themes.
 func StaticHandler() http.Handler { return Site.Files.Handler() }
