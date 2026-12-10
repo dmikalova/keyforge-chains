@@ -27,6 +27,7 @@ func limit(h http.Handler) http.Handler { return ratelimit.Wrap(h) }
 func Feedback(webhook string, log *slog.Logger) *feedback.Handler {
 	return feedback.New(feedback.Config{
 		Site:     "chains.keyforge.cards",
+		Identify: signedIn(),
 		Sender:   feedback.NewDiscord(webhook),
 		Describe: describePuzzle(time.Now),
 		Logger:   log,
