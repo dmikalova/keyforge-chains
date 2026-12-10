@@ -65,25 +65,11 @@ table "stats" {
     default = 0
   }
 
-  // The columns solves and group_solves are not in use: only a win ends a
-  // game. Drop them by hand, then remove them here.
-  column "solves" {
-    type    = integer
-    null    = false
-    default = 0
-  }
-
-  // The sum of the mistakes of every play.
+  // The sum of the mistakes of every play. A play is a solved game.
   column "mistakes" {
     type    = integer
     null    = false
     default = 0
-  }
-
-  column "group_solves" {
-    type    = sql("integer[]")
-    null    = false
-    default = sql("'{0,0,0,0}'::integer[]")
   }
 
   // How often group g was solved as the n-th group: element 4g + n.
@@ -106,10 +92,6 @@ table "stats" {
     columns     = [column.puzzle_id]
     ref_columns = [table.puzzles.column.id]
     on_delete   = CASCADE
-  }
-
-  check "stats_group_solves_count" {
-    expr = "cardinality(group_solves) = 4"
   }
 
   check "stats_group_order_count" {
