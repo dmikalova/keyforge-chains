@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
-	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/peek"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
@@ -27,6 +26,11 @@ const SiteURL = "https://chains.keyforge.cards"
 // The gallery robots.txt keeps search engines off "/?card=", so the links
 // use the card page.
 const GalleryBase = "https://gallery.keyforge.cards"
+
+// GalleryLabel is the text of the gallery link in the card view. The link is
+// a section of its own, not the title, because the page hides it until the
+// game ends (app.css).
+const GalleryLabel = "Open in the card gallery"
 
 // CardView is one card of a puzzle as the page shows it.
 type CardView struct {
@@ -438,7 +442,7 @@ func cardPeek(c CardView) peek.View {
 			peek.Facts(facts),
 			peek.Text(c.Paragraphs),
 			peek.Flavor(c.Flavor),
-			peek.Links([]peek.Link{{URL: c.GalleryURL, Label: kfui.GalleryLabel, NewTab: true}}),
+			peek.Links([]peek.Link{{URL: c.GalleryURL, Label: GalleryLabel, NewTab: true}}),
 		},
 	}
 }

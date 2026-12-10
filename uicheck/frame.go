@@ -192,7 +192,17 @@ func (c *checker) aboutDialog() {
 		`(() => { const d = document.getElementById('mk-about'); if (!d.open) return 'closed'; const t = d.innerText; return ['Ghost Galaxy', 'chains:', 'tz', 'does not track', 'Master Vault', 'Source code'].filter(w => !t.includes(w)).join(',') || 'all' })()`,
 	)
 	c.expect("About shows the credits, privacy, disclaimer and source", got == "all", got)
+
+	links := c.eval(
+		`[...document.querySelectorAll('#mk-about a')].filter(a => ['https://keyforge.cards/privacy', 'https://keyforge.cards/terms'].includes(a.href)).map(a => a.textContent.trim()).join('|')`,
+	)
+	c.expect("About links the privacy policy and the terms of use", links == "Privacy|Terms", links)
 	c.shot("about")
+	c.eval(
+		`(() => { document.querySelector('#mk-about a[href="https://keyforge.cards/terms"]').scrollIntoView({block: 'center'}); return '' })()`,
+	)
+	c.wait(200 * time.Millisecond)
+	c.shot("about-links")
 	c.eval(`(() => { document.getElementById('mk-about').close(); return '' })()`)
 }
 
