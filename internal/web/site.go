@@ -5,7 +5,6 @@ import (
 	"embed"
 	"io/fs"
 	"net/http"
-	"slices"
 
 	kfui "github.com/dmikalova/keyforge-ui"
 	"github.com/dmikalova/mklv-ui/assets"
@@ -24,12 +23,6 @@ var Static = func() fs.FS {
 
 	return sub
 }()
-
-// storage are the localStorage keys of chains.js. The About dialog lists
-// them.
-var storage = []layout.Entry{
-	{Name: "chains:<puzzle>", Purpose: "your guesses and the card order of that puzzle"},
-}
 
 // Site is the frame of every page: the header, the dialogs, the themes and
 // the static files. kfui.Themes builds the themes. Its test fails on a theme
@@ -53,7 +46,6 @@ var Site = func() *layout.Site {
 			},
 			kfui.CreditDatastar,
 		},
-		Storage:  storage,
 		TZ:       true,
 		Feedback: true,
 		Help:     layout.Help{Title: "How to play", Content: howToPlay()},
@@ -77,13 +69,6 @@ var Site = func() *layout.Site {
 func WithFeedback(on bool) *layout.Site {
 	s := *Site
 	s.Feedback = on
-
-	if !on {
-		s.About.Privacy.Server = slices.DeleteFunc(
-			slices.Clone(s.About.Privacy.Server),
-			func(l string) bool { return l == kfui.ServerFeedback },
-		)
-	}
 
 	return &s
 }
