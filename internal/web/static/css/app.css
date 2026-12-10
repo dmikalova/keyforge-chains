@@ -545,8 +545,15 @@ body:not(:has(#game[data-over])) .mk-card-links {
   font-weight: 700;
 }
 
+/* The yellow is a background color: as text it is too light on a light
+   theme. So "One away" is a yellow pill with dark text in every theme. */
 .guess.one-away .guess-tag {
-  color: var(--tier-yellow);
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--tier-yellow);
+  color: var(--on-tier);
 }
 
 .guess.wrong .guess-tag {
