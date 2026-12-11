@@ -21,6 +21,12 @@ Run `mage ui:check` before you push a change to a page, the CSS or
 `chains.js`. It needs Chrome and `CHAINS_TEST_DATABASE_URL` (README.md). Look
 at the screenshots in `tmp/ui`.
 
+A local `mage ui:check` sends no request to a live site. Chrome sends each
+request to a keyforge.cards host to the guard in `uicheck/liveguard.go`. The
+guard answers a stub URL, such as `/api/me` of login for a signed-out reader,
+and blocks every other live request. A blocked request fails the check. Add a
+stub in `accountStubs` for a new live URL of a page.
+
 ## Package layout
 
 | Path                  | Role                                                      |

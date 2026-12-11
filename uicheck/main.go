@@ -100,6 +100,12 @@ func run(base, out, db, day string, w width) bool {
 		}
 	})
 
+	var guard *liveGuard
+	if localSite(base) {
+		guard = newLiveGuard([]string{base}, accountStubs)
+		c.must(guard.start(ctx))
+	}
+
 	c.must(chromedp.Run(ctx, emulation.SetDeviceMetricsOverride(w.w, w.h, 2, w.mobile)))
 
 	c.localToday()
@@ -107,6 +113,8 @@ func run(base, out, db, day string, w width) bool {
 
 	if db == "" {
 		c.live(day)
+
+		c.noLiveRequests(guard)
 
 		return !c.failed
 	}
@@ -116,6 +124,8 @@ func run(base, out, db, day string, w width) bool {
 	c.reload(day)
 	c.mistakes()
 	c.calendar(day, true)
+
+	c.noLiveRequests(guard)
 
 	return !c.failed
 }
@@ -711,4 +721,16 @@ func (c *checker) scrollTo(sel string) {
 		) + `)?.scrollIntoView({block: "center"}); return "" })()`,
 	)
 	c.wait(300 * time.Millisecond)
+}
+
+// noLiveRequests fails the run for each live request that the guard
+// blocked.
+func (c *checker) noLiveRequests(g *liveGuard) {
+	if g == nil {
+		return
+	}
+
+	if hits := g.blocked(); len(hits) > 0 {
+		c.fail("no request to a live "+liveDomain+" host", strings.Join(hits, " "))
+	}
 }
