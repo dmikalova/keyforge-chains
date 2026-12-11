@@ -81,8 +81,10 @@ func (c *checker) header() {
 	items := c.eval(
 		`[...document.querySelectorAll('#mk-menu .mk-item')].filter(e => e.offsetParent !== null).map(e => e.textContent.trim()).join('|')`,
 	)
-	c.expect("the menu has Feedback, About, Theme and How to play",
-		items == "Feedback|About|Theme|How to play" || items == "About|Theme|How to play", items)
+	c.expect("the menu has Sign in, Feedback, About, Theme and How to play",
+		items == "Sign in|Feedback|About|Theme|How to play" ||
+			items == "Sign in|About|Theme|How to play",
+		items)
 	c.shot("menu")
 	c.eval(`(() => { document.getElementById('mk-menu').hidePopover(); return '' })()`)
 
