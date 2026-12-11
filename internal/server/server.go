@@ -150,8 +150,8 @@ func (s *Server) Handler() http.Handler {
 		mux.Handle("POST /api/feedback", s.feedback)
 	}
 
-	// Every other path gets the 404 page in the page shell.
-	mux.Handle("GET /", web.NotFoundHandler(s.feedback != nil))
+	// Every other path gets the 404 page: the puzzle of today with a notice.
+	mux.HandleFunc("GET /", s.notFound)
 
 	// The shared security headers with HSTS, and a 301 for a trailing slash.
 	return limit(compress.Wrap(httpx.Headers(httpx.TrimSlash(mux)), compress.Default))
@@ -172,9 +172,10 @@ func (s *Server) day(w http.ResponseWriter, r *http.Request) {
 	s.serveDay(w, r, d)
 }
 
-// notFound writes the 404 page in the page shell.
+// notFound writes the 404 page: the puzzle of today with the "Page not
+// found" notice, at the path that the reader asked for.
 func (s *Server) notFound(w http.ResponseWriter, r *http.Request) {
-	web.NotFoundHandler(s.feedback != nil).ServeHTTP(w, r)
+	layout.NotFoundView(http.HandlerFunc(s.today)).ServeHTTP(w, r)
 }
 
 func (s *Server) serveDay(w http.ResponseWriter, r *http.Request, d time.Time) {

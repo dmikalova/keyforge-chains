@@ -252,12 +252,17 @@ func (c *checker) modes(day string) {
 	c.scheme("dark")
 }
 
-// notFound checks the 404 page: the shell, the header and a way home.
+// notFound checks the 404 page: the puzzle of today with the notice at the
+// top, at the same URL.
 func (c *checker) notFound() {
 	c.open("/no-such-page")
 	got := c.eval(
-		`[document.querySelector('#mk-header') !== null, document.querySelector('.mk-not-found h1')?.textContent].join(' ')`,
+		`[location.pathname, document.querySelector('#mk-header') !== null, document.querySelector('.mk-not-found-note')?.textContent, document.querySelector('#game') !== null].join(' ')`,
 	)
-	c.expect("the 404 page has the header and the text", got == "true Page not found", got)
+	c.expect(
+		"the 404 page is the puzzle with the notice",
+		got == "/no-such-page true Page not found true",
+		got,
+	)
 	c.shot("404")
 }

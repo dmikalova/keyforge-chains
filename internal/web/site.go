@@ -79,8 +79,3 @@ func StaticHandler() http.Handler { return Site.Files.Handler() }
 
 // FaviconHandler serves the favicon of the default theme at /favicon.svg.
 func FaviconHandler() http.Handler { return Site.Files.File(Site.Theme.DefaultFavicon()) }
-
-// NotFoundHandler serves the 404 page in the page shell.
-func NotFoundHandler(feedback bool) http.Handler {
-	return layout.NotFoundHandler(WithFeedback(feedback))
-}
