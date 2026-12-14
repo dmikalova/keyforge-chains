@@ -18,7 +18,7 @@ Run `mage ci:fix && mage ci:check` before calling work done. It must print
 `mage templ`.
 
 Run `mage ui:check` before you push a change to a page, the CSS or
-`chains.js`. It needs Chrome and `CHAINS_TEST_DATABASE_URL` (README.md). Look
+`chains.js`. It needs Chrome and Docker (README.md). Look
 at the screenshots in `tmp/ui`.
 
 A local `mage ui:check` sends no request to a live site. Chrome sends each

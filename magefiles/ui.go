@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/dmikalova/project-standards/testdb"
 	"github.com/magefile/mage/mg"
 	"github.com/magefile/mage/sh"
 )
@@ -21,16 +22,20 @@ import (
 // UI holds the browser checks of the puzzle page.
 type UI mg.Namespace
 
-// Check builds the site, starts it on a free port against the Postgres in
-// CHAINS_TEST_DATABASE_URL (with db/schema.hcl applied), and runs the
+// Check builds the site, starts it on a free port against a throwaway
+// Postgres with db/schema.hcl applied (testdb), and runs the
 // uicheck module in headless Chrome at a desk width and a phone width. It
 // plays a full game and a lost game. The screenshots go to tmp/ui. It needs
-// Chrome and a database, so it is not part of ci:check.
+// Chrome and Docker, so it is not part of ci:check.
 func (UI) Check() error {
-	db := os.Getenv("CHAINS_TEST_DATABASE_URL")
-	if db == "" {
-		return errors.New("set CHAINS_TEST_DATABASE_URL to a Postgres with db/schema.hcl applied")
+	tdb, err := testdb.Start(context.Background(), testdb.Options{Schema: "keyforge_chains"})
+	if err != nil {
+		return err
 	}
+
+	defer tdb.Stop()
+
+	db := tdb.URL
 
 	bin := "tmp/ui/keyforge-chains"
 	if err := sh.RunV("go", "build", "-o", bin, "./cmd/keyforge-chains"); err != nil {

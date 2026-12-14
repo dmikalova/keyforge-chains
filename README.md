@@ -166,14 +166,19 @@ go run ./cmd/keyforge-chains -secrets tmp/config.json
 Then open <http://localhost:8080>. Add `DISCORD_WEBHOOK` to the config file to
 turn on the feedback form. Set `DATASET_URL` to read another dataset pointer.
 
+The `internal/store` tests and `mage ui:check` need no database setup. Each
+run starts a throwaway Postgres in Docker with `db/schema.hcl` applied, and
+removes it at the end (project-standards `testdb`). Docker must run. Without
+Docker the store tests skip.
+
 Check the page in headless Chrome before you push a page change:
 
 ```sh
-CHAINS_TEST_DATABASE_URL='postgres://postgres:chains@127.0.0.1:55433/chains?sslmode=disable' mage ui:check
+mage ui:check
 ```
 
 It plays a won game and a lost game at a desk width and a phone width. The
-screenshots go to `tmp/ui`. The `internal/store` tests use the same variable.
+screenshots go to `tmp/ui`.
 
 Run the generator on the real dataset and print sample puzzles:
 
