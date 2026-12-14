@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -197,6 +198,8 @@ func TestPages(t *testing.T) {
 
 // TestPageHidesTheAnswer checks that a fresh page has no group label and no
 // group key.
+var styleBlock = regexp.MustCompile(`(?s)<style[^>]*>.*?</style>`)
+
 func TestPageHidesTheAnswer(t *testing.T) {
 	ts, fs := newTestServer(t)
 	_, body := get(t, ts, "/d/2018-11-15")
@@ -211,8 +214,12 @@ func TestPageHidesTheAnswer(t *testing.T) {
 	// page.
 	game, _, _ := strings.Cut(body, `<div id="zooms">`)
 
+	// The CSS of the page has words such as [type="color"] that are also
+	// group keys, so the key check skips the style blocks.
+	markup := styleBlock.ReplaceAllString(body, "")
+
 	for _, g := range p.Groups {
-		if strings.Contains(body, `"`+g.Key+`"`) || strings.Contains(game, ">"+g.Label+"<") ||
+		if strings.Contains(markup, `"`+g.Key+`"`) || strings.Contains(game, ">"+g.Label+"<") ||
 			strings.Contains(game, ">"+html.EscapeString(g.Label)+"<") {
 			t.Errorf("the page shows group %q", g.Label)
 		}
