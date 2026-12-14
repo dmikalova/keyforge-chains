@@ -60,7 +60,7 @@ func (c *checker) header() {
 		return [
 			mark?.href === 'https://keyforge.cards/' ? 'mark' : 'no mark link',
 			svg && svg.getAttribute('fill') === 'var(--primary-container)' ? 'themed' : 'not themed',
-			logo && logo.textContent === 'keyforge.cards' && getComputedStyle(logo).fontFamily.includes('TeutonFett') ? 'logo' : 'no logo',
+			logo && logo.textContent === 'KF Cards' && getComputedStyle(logo).fontFamily.includes('TeutonFett') && logo.nextElementSibling?.classList.contains('mk-brand-sep') ? 'logo' : 'no logo',
 			name === 'Chains' ? 'Chains' : 'name ' + name,
 			h.querySelector('.mk-middle .mk-datenav') ? 'datenav' : 'no datenav',
 			h.querySelector('#mk-menu-button') ? 'menu' : 'no menu',
