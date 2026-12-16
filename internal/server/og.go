@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -147,9 +148,18 @@ func (s *Server) ogFallback(w http.ResponseWriter, _ *http.Request) {
 	_, _ = w.Write(b)
 }
 
-// cacheTile is the header of the live tile: it is the board of today (UTC),
-// so the landing page shows the new board within the hour.
-const cacheTile = "public, max-age=3600"
+// tileMaxAge returns the Cache-Control value of the live tile. The tile
+// changes only with the board of the day, so it stays cached until the next
+// UTC midnight. The minimum keeps a request at midnight from caching nothing.
+func tileMaxAge(now time.Time) string {
+	now = now.UTC()
+	next := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, time.UTC)
+	secs := max(int(next.Sub(now)/time.Second), minTileMaxAge)
+
+	return "public, max-age=" + strconv.Itoa(secs)
+}
+
+const minTileMaxAge = 60
 
 // tile serves the live tile of the landing page: the board of today,
 // /og/tile.jpg, and its mask, /og/tile.png. The landing page is on another
@@ -160,7 +170,8 @@ func (s *Server) tile(w http.ResponseWriter, r *http.Request) {
 
 	var jpg, mask []byte
 
-	day, _ := puzzle.ParseDay(s.now().UTC().Format(puzzle.DateLayout))
+	now := s.now()
+	day, _ := puzzle.ParseDay(now.UTC().Format(puzzle.DateLayout))
 
 	p, err := s.dayPuzzle(ctx, day)
 	if err == nil {
@@ -175,7 +186,7 @@ func (s *Server) tile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Access-Control-Allow-Origin", "*")
-	w.Header().Set("Cache-Control", cacheTile)
+	w.Header().Set("Cache-Control", tileMaxAge(now))
 
 	if strings.HasSuffix(r.URL.Path, ".png") {
 		w.Header().Set("Content-Type", "image/png")
