@@ -129,8 +129,9 @@ func (s *Server) Handler() http.Handler {
 		s.localToday,
 	))
 	mux.HandleFunc("GET /og/d/{file}", s.ogDay)
-	mux.HandleFunc("GET "+kfui.LiveTilePath, s.tile)
-	mux.HandleFunc("GET "+kfui.LiveMaskPath, s.tile)
+	for _, p := range kfui.LiveTilePaths {
+		mux.HandleFunc("GET "+p, s.tile)
+	}
 	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.SiteURL+sitemap.Path)))

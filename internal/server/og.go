@@ -136,14 +136,14 @@ func (s *Server) serveOG(w http.ResponseWriter, r *http.Request, p *puzzle.Puzzl
 // ogFallback serves the Chains preview image of keyforge-ui. A preview never
 // answers 500.
 func (s *Server) ogFallback(w http.ResponseWriter, _ *http.Request) {
-	b, err := fs.ReadFile(kfui.Previews(), "previews/"+kfui.Chains+".jpg")
+	b, err := fs.ReadFile(kfui.Previews(), "previews/"+kfui.Chains+".webp")
 	if err != nil {
 		http.Error(w, "no image", http.StatusServiceUnavailable)
 
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Type", "image/webp")
 	w.Header().Set("Cache-Control", cacheShort)
 	_, _ = w.Write(b)
 }
@@ -162,20 +162,20 @@ func tileMaxAge(now time.Time) string {
 const minTileMaxAge = 60
 
 // tile serves the live tile of the landing page: the board of today,
-// /og/tile.jpg, and its mask, /og/tile.png. The landing page is on another
+// kfui.LiveTilePath, and its mask, kfui.LiveMaskPath, both WebP. The landing page is on another
 // host and uses the mask in CSS, so the answer allows any origin.
 func (s *Server) tile(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), ogTimeout)
 	defer cancel()
 
-	var jpg, mask []byte
+	var img, mask []byte
 
 	now := s.now()
 	day, _ := puzzle.ParseDay(now.UTC().Format(puzzle.DateLayout))
 
 	p, err := s.dayPuzzle(ctx, day)
 	if err == nil {
-		jpg, mask, err = s.og.Tile(ctx, p)
+		img, mask, err = s.og.Tile(ctx, p)
 	}
 
 	if err != nil {
@@ -188,13 +188,13 @@ func (s *Server) tile(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", tileMaxAge(now))
 
-	if strings.HasSuffix(r.URL.Path, ".png") {
-		w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Type", "image/webp")
+
+	if kfui.IsLiveMask(r.URL.Path) {
 		_, _ = w.Write(mask)
 
 		return
 	}
 
-	w.Header().Set("Content-Type", "image/jpeg")
-	_, _ = w.Write(jpg)
+	_, _ = w.Write(img)
 }

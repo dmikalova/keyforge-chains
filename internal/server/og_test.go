@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	kfui "github.com/dmikalova/keyforge-ui"
+
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/fixture"
 	"github.com/dmikalova/keyforge-chains/internal/og"
@@ -172,21 +174,22 @@ func TestOGFallback(t *testing.T) {
 	ts = httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 
+	// The fallback is the keyforge-ui preview, which is WebP.
 	resp = head(t, ts, "/og/d/2018-11-15.jpg")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/webp" ||
 		resp.Header.Get("Cache-Control") != cacheShort {
 		t.Errorf("image fallback = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))
 	}
 }
 
 // TestLiveTile checks the live tile of the landing page: the board of today
-// and its mask, with CORS for the mask.
+// and its mask, WebP at the new and the old paths, with CORS for the mask.
 func TestLiveTile(t *testing.T) {
 	ts, _ := newTestServer(t)
 
-	for path, typ := range map[string]string{"/og/tile.jpg": "image/jpeg", "/og/tile.png": "image/png"} {
+	for _, path := range kfui.LiveTilePaths {
 		resp := head(t, ts, path)
-		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != typ ||
+		if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/webp" ||
 			resp.Header.Get("Access-Control-Allow-Origin") != "*" || resp.Body.Len() < 100 {
 			t.Errorf(
 				"%s: %d %s %q %d bytes",
