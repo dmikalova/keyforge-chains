@@ -9,6 +9,7 @@
 package og
 
 import (
+	"bytes"
 	"container/list"
 	"context"
 	"errors"
@@ -22,6 +23,7 @@ import (
 	kfui "github.com/dmikalova/keyforge-ui"
 	kfpreview "github.com/dmikalova/keyforge-ui/preview"
 	"github.com/dmikalova/mklv-ui/preview"
+	"github.com/gen2brain/webp"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
@@ -39,8 +41,9 @@ const Cards = puzzle.Size
 // gridColumns is the number of columns of the grid of cards.
 const gridColumns = 4
 
-// Limit is the largest JPEG, in bytes. An image with cards is about 100 KB.
-const Limit = 150 << 10
+// quality is the WebP quality of an image. An image with cards is about
+// 80 KB, a quarter less than the JPEG of the same quality.
+const quality = 80
 
 // The limits of a card image fetch.
 const (
@@ -203,10 +206,15 @@ func (r *Renderer) render(p *puzzle.Puzzle, cards []image.Image) ([]byte, error)
 		return nil, err
 	}
 
-	return preview.JPEG(img, Limit)
+	var b bytes.Buffer
+	if err := webp.Encode(&b, img, webp.Options{Quality: quality}); err != nil {
+		return nil, err
+	}
+
+	return b.Bytes(), nil
 }
 
-// lru is a cache of JPEGs by puzzle ID that drops the least recently used.
+// lru is a cache of images by puzzle ID that drops the least recently used.
 type lru struct {
 	size  int
 	order *list.List

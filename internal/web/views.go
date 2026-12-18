@@ -367,12 +367,12 @@ func tierClass(color string) string { return "tier-" + color }
 
 func itoa(n int) string { return strconv.Itoa(n) }
 
-// OGImageURL is the path of a puzzle's link-preview image, a JPEG. A day's
+// OGImageURL is the path of a puzzle's link-preview image, a WebP. A day's
 // image has the day in its path, so today's image never goes stale.
 func OGImageURL(id string) string {
 	if _, ok := puzzle.ParseDay(id); ok {
-		return "/og/d/" + id + ".jpg"
+		return "/og/d/" + id + ".webp"
 	}
 
-	return "/og/p/" + id + ".jpg"
+	return "/og/p/" + id + ".webp"
 }

@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	// ogCacheSize is how many preview JPEGs the server keeps. One is about
-	// 120 KB.
+	// ogCacheSize is how many preview images the server keeps. One is about
+	// 80 KB.
 	ogCacheSize = 32
 	// ogTimeout bounds one render, card image fetches included.
 	ogTimeout = 20 * time.Second
@@ -28,20 +28,22 @@ const (
 	cacheShort = "public, max-age=300"
 )
 
-// ogFile returns the puzzle ID of an image path: <id>.jpg. The old PNG path
-// <id>.png goes to the JPEG with a 301, so a link preview that a chat app
+// ogFile returns the puzzle ID of an image path: <id>.webp. The old JPEG
+// and PNG paths go to the WebP with a 301, so a link preview that a chat app
 // keeps still works. ok is false if the function wrote the answer.
 func ogFile(w http.ResponseWriter, r *http.Request) (string, bool) {
 	file := r.PathValue("file")
-	if id, ok := strings.CutSuffix(file, ".jpg"); ok {
+	if id, ok := strings.CutSuffix(file, ".webp"); ok {
 		return id, true
 	}
 
-	if id, ok := strings.CutSuffix(file, ".png"); ok {
-		dir, _ := strings.CutSuffix(r.URL.Path, file)
-		http.Redirect(w, r, dir+id+".jpg", http.StatusMovedPermanently)
+	for _, old := range []string{".jpg", ".png"} {
+		if id, ok := strings.CutSuffix(file, old); ok {
+			dir, _ := strings.CutSuffix(r.URL.Path, file)
+			http.Redirect(w, r, dir+id+".webp", http.StatusMovedPermanently)
 
-		return "", false
+			return "", false
+		}
 	}
 
 	http.NotFound(w, r)
@@ -49,7 +51,7 @@ func ogFile(w http.ResponseWriter, r *http.Request) (string, bool) {
 	return "", false
 }
 
-// ogDay serves the preview image of a day: /og/d/YYYY-MM-DD.jpg.
+// ogDay serves the preview image of a day: /og/d/YYYY-MM-DD.webp.
 func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
 	id, ok := ogFile(w, r)
 	if !ok {
@@ -74,7 +76,7 @@ func (s *Server) ogDay(w http.ResponseWriter, r *http.Request) {
 	s.serveOG(w, r, p)
 }
 
-// ogRandom serves the preview image of a random puzzle: /og/p/<id>.jpg.
+// ogRandom serves the preview image of a random puzzle: /og/p/<id>.webp.
 func (s *Server) ogRandom(w http.ResponseWriter, r *http.Request) {
 	id, ok := ogFile(w, r)
 	if !ok {
@@ -122,7 +124,7 @@ func (s *Server) serveOG(w http.ResponseWriter, r *http.Request, p *puzzle.Puzzl
 		s.log.Info("rendered a preview image", "id", p.ID, "ms", took.Milliseconds(), "cards", ok)
 	}
 
-	w.Header().Set("Content-Type", "image/jpeg")
+	w.Header().Set("Content-Type", "image/webp")
 
 	if ok {
 		w.Header().Set("Cache-Control", cacheImmutable)

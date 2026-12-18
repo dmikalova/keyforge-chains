@@ -7,12 +7,13 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/jpeg"
 	"image/png"
 	"os"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/gen2brain/webp"
 
 	"github.com/dmikalova/keyforge-chains/internal/puzzle"
 )
@@ -68,7 +69,7 @@ func TestImageRendersAndCaches(t *testing.T) {
 			t.Fatalf("%s: ok %v, err %v", id, ok, err)
 		}
 
-		cfg, err := jpeg.DecodeConfig(bytes.NewReader(b))
+		cfg, err := webp.DecodeConfig(bytes.NewReader(b))
 		if err != nil || cfg.Width != Width || cfg.Height != Height {
 			t.Fatalf("%s: %dx%d, %v", id, cfg.Width, cfg.Height, err)
 		}
@@ -112,8 +113,8 @@ func TestImageFallsBackToText(t *testing.T) {
 		t.Fatalf("ok %v, err %v", ok, err)
 	}
 
-	if _, err := jpeg.Decode(bytes.NewReader(b)); err != nil {
-		t.Fatalf("the text image is not a JPEG: %v", err)
+	if _, err := webp.Decode(bytes.NewReader(b)); err != nil {
+		t.Fatalf("the text image is not a WebP: %v", err)
 	}
 
 	_, _, _ = r.Image(context.Background(), testPuzzle("2018-11-15"))

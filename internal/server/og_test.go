@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"image"
-	"image/jpeg"
 	"image/png"
 	"io"
 	"net/http"
@@ -15,6 +14,7 @@ import (
 	"time"
 
 	kfui "github.com/dmikalova/keyforge-ui"
+	"github.com/gen2brain/webp"
 
 	"github.com/dmikalova/keyforge-chains/internal/catalog"
 	"github.com/dmikalova/keyforge-chains/internal/fixture"
@@ -73,14 +73,14 @@ func head(t *testing.T, ts *httptest.Server, path string) fetched {
 func TestOGImage(t *testing.T) {
 	ts, fs := newTestServer(t)
 
-	resp := head(t, ts, "/og/d/2018-11-15.jpg")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
+	resp := head(t, ts, "/og/d/2018-11-15.webp")
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/webp" ||
 		resp.Header.Get("Cache-Control") != cacheImmutable {
 		t.Fatalf("GET og = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"),
 			resp.Header.Get("Cache-Control"))
 	}
 
-	cfg, err := jpeg.DecodeConfig(resp.Body)
+	cfg, err := webp.DecodeConfig(resp.Body)
 	if err != nil || cfg.Width != og.Width || cfg.Height != og.Height {
 		t.Errorf("og image %dx%d, %v", cfg.Width, cfg.Height, err)
 	}
@@ -90,23 +90,25 @@ func TestOGImage(t *testing.T) {
 	}
 
 	for _, path := range []string{
-		"/og/d/2018-11-14.jpg", "/og/d/2026-12-02.jpg", "/og/d/2018-11-15.gif",
-		"/og/p/zzzzzzzz.jpg", "/og/p/bad.jpg",
+		"/og/d/2018-11-14.webp", "/og/d/2026-12-02.webp", "/og/d/2018-11-15.gif",
+		"/og/p/zzzzzzzz.webp", "/og/p/bad.webp",
 	} {
 		if code := head(t, ts, path).StatusCode; code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", path, code)
 		}
 	}
 
-	// An old PNG link goes to the JPEG.
+	// An old PNG or JPEG link goes to the WebP.
 	noFollow := ts.Client()
 	noFollow.CheckRedirect = func(*http.Request, []*http.Request) error {
 		return http.ErrUseLastResponse
 	}
 
 	for path, want := range map[string]string{
-		"/og/d/2018-11-15.png": "/og/d/2018-11-15.jpg",
-		"/og/p/abcdefgh.png":   "/og/p/abcdefgh.jpg",
+		"/og/d/2018-11-15.png": "/og/d/2018-11-15.webp",
+		"/og/p/abcdefgh.png":   "/og/p/abcdefgh.webp",
+		"/og/d/2018-11-15.jpg": "/og/d/2018-11-15.webp",
+		"/og/p/abcdefgh.jpg":   "/og/p/abcdefgh.webp",
 	} {
 		r, err := noFollow.Get(ts.URL + path)
 		if err != nil {
@@ -127,13 +129,13 @@ func TestOGMetaTags(t *testing.T) {
 
 	// The image URL uses the production host, never the request host.
 	for path, img := range map[string]string{
-		"/":             "/og/d/2026-11-30.jpg",
-		"/d/2018-11-15": "/og/d/2018-11-15.jpg",
+		"/":             "/og/d/2026-11-30.webp",
+		"/d/2018-11-15": "/og/d/2018-11-15.webp",
 	} {
 		_, body := get(t, ts, path)
 		for _, want := range []string{
 			`<meta property="og:image" content="https://chains.keyforge.cards` + img + `"`,
-			`<meta property="og:image:type" content="image/jpeg"`,
+			`<meta property="og:image:type" content="image/webp"`,
 			`<meta name="twitter:image" content="https://chains.keyforge.cards` + img + `"`,
 			`<meta name="twitter:card" content="summary_large_image"`,
 		} {
@@ -155,8 +157,8 @@ func TestOGFallback(t *testing.T) {
 	ts := httptest.NewServer(s.Handler())
 	t.Cleanup(ts.Close)
 
-	resp := head(t, ts, "/og/d/2018-11-15.jpg")
-	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/jpeg" ||
+	resp := head(t, ts, "/og/d/2018-11-15.webp")
+	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/webp" ||
 		resp.Header.Get("Cache-Control") != cacheShort {
 		t.Errorf("text fallback = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"),
 			resp.Header.Get("Cache-Control"))
@@ -175,7 +177,7 @@ func TestOGFallback(t *testing.T) {
 	t.Cleanup(ts.Close)
 
 	// The fallback is the keyforge-ui preview, which is WebP.
-	resp = head(t, ts, "/og/d/2018-11-15.jpg")
+	resp = head(t, ts, "/og/d/2018-11-15.webp")
 	if resp.StatusCode != http.StatusOK || resp.Header.Get("Content-Type") != "image/webp" ||
 		resp.Header.Get("Cache-Control") != cacheShort {
 		t.Errorf("image fallback = %d %q", resp.StatusCode, resp.Header.Get("Content-Type"))

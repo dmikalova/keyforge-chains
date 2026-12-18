@@ -20,7 +20,7 @@ func frame(v PageView) layout.Page {
 		OG: layout.OG{
 			Title:     v.Title(),
 			Image:     SiteURL + OGImageURL(v.ID),
-			ImageType: "image/jpeg",
+			ImageType: "image/webp",
 		},
 		Middle:   layout.DateNavBar(v.Nav.DateNav()),
 		Feedback: templ.Attributes{"data-puzzle": v.ID},
