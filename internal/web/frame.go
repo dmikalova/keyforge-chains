@@ -8,7 +8,7 @@ import (
 )
 
 // Description is the description of the home page.
-const Description = "Sort 16 KeyForge cards into 4 groups of 4. A new puzzle every day."
+const Description = "Sort 16 KeyForge cards into 4 groups of 4 that have a link. A new puzzle every day, with a share grid for your result."
 
 // frame returns the part of the page shell that the puzzle page gives: the
 // title, the canonical path, the link preview and the date navigation.
@@ -24,6 +24,7 @@ func frame(v PageView) layout.Page {
 		},
 		Middle:   layout.DateNavBar(v.Nav.DateNav()),
 		Feedback: templ.Attributes{"data-puzzle": v.ID},
+		Head:     layout.JSONLD(layout.WebSite("KeyForge Chains", SiteURL+"/", Description, "")),
 	}
 
 	// Today's page was made for the zone that the server knew. tz.js loads it
