@@ -21,7 +21,6 @@ func frame(v PageView) layout.Page {
 			Title:     v.Title(),
 			Image:     SiteURL + OGImageURL(v.ID),
 			ImageType: "image/jpeg",
-			ImageAlt:  "KeyForge Chains: three cards of the puzzle",
 		},
 		Middle:   layout.DateNavBar(v.Nav.DateNav()),
 		Feedback: templ.Attributes{"data-puzzle": v.ID},
