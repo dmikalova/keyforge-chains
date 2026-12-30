@@ -397,6 +397,49 @@ func TestNoData(t *testing.T) {
 	}
 }
 
+func TestWebAppOriginAssociation(t *testing.T) {
+	ts, _ := newTestServer(t)
+
+	resp, err := ts.Client().Get(ts.URL + "/.well-known/web-app-origin-association")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+
+	if ct := resp.Header.Get("Content-Type"); !strings.Contains(ct, "json") {
+		t.Errorf("Content-Type = %q, want JSON", ct)
+	}
+
+	if c := resp.Header.Get("Set-Cookie"); c != "" {
+		t.Errorf("Set-Cookie = %q, want none", c)
+	}
+
+	var got map[string]struct {
+		Scope string `json:"scope"`
+	}
+
+	if err := json.NewDecoder(resp.Body).Decode(&got); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got["https://keyforge.cards/"].Scope != "/" {
+		t.Errorf("association = %v, want https://keyforge.cards/ with scope /", got)
+	}
+}
+
+func TestNoManifest(t *testing.T) {
+	ts, _ := newTestServer(t)
+
+	if code, _ := get(t, ts, "/manifest.webmanifest"); code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", code)
+	}
+}
+
 type emptySource struct{}
 
 func (emptySource) Current() *catalog.Snapshot { return nil }
