@@ -134,6 +134,14 @@ func (s *Server) Handler() http.Handler {
 	}
 	mux.HandleFunc("GET /og/p/{file}", s.ogRandom)
 	mux.Handle("GET /favicon.svg", web.FaviconHandler())
+
+	// The landing page serves the only manifest. This site joins its app
+	// with the web-app origin association. MountPWA fails only on an app ID
+	// that the registry does not know.
+	if err := kfui.MountPWA(mux, kfui.Chains); err != nil {
+		panic(err)
+	}
+
 	mux.Handle("GET /robots.txt", robots.Handler(robots.Sitemap(web.SiteURL+sitemap.Path)))
 
 	// The sitemap lists only the home page. No page has a real date of
