@@ -1,5 +1,7 @@
 # keyforge-chains
 
+Part of [keyforge.cards](https://github.com/dmikalova/keyforge.cards).
+
 KeyForge Chains at [chains.keyforge.cards](https://chains.keyforge.cards): a
 daily puzzle like Connections. A player sees 16 KeyForge cards and sorts them
 into 4 groups of 4.

@@ -34,22 +34,10 @@ var Site = func() *layout.Site {
 		Title:       "KeyForge Chains",
 		Description: Description,
 		Intro:       aboutText(),
-		Credits: []layout.Credit{
-			kfui.CreditMasterVault,
-			{
-				Text: "The card data is built with keyforge-data",
-				URL:  "https://github.com/dmikalova/keyforge-data",
-			},
-			{
-				Text: "Preview image text: the Go fonts (BSD License)",
-				URL:  "https://go.dev/blog/go-fonts",
-			},
-			kfui.CreditDatastar,
-		},
-		TZ:       true,
-		Feedback: true,
-		Help:     layout.Help{Title: "How to play", Content: howToPlay()},
-		Random:   true,
+		TZ:          true,
+		Feedback:    true,
+		Help:        layout.Help{Title: "How to play", Content: howToPlay()},
+		Random:      true,
 		Shortcuts: []layout.Shortcut{
 			{Keys: "← →", Text: "Go to the previous or the next day"},
 		},
